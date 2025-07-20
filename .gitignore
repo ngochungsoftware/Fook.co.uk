@@ -86,4 +86,3 @@ override.tf.json
 
 # Local Terraform plan files
 *.tfplan
-terraform.tfvars
