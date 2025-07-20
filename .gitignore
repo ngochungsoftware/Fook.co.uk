@@ -54,3 +54,35 @@ HELP.md
 
 # Draw.io
 *.drawio
+
+# VSCode
+.vscode/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Terraform state files
+*.tfstate
+*.tfstate.*
+
+# Crash log
+crash.log
+
+# .terraform directories (all envs)
+.terraform/
+**/.terraform/
+*.tfvars
+*.tfvars.json
+
+# Terraform lock files
+.terraform.lock.hcl
+
+# Ignore override files (optional)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Local Terraform plan files
+*.tfplan
