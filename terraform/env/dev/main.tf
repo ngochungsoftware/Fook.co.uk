@@ -9,7 +9,7 @@ module "vpc" {
     subnet_name        = "${var.project}-${var.environment}-subnet"
     environment        = var.environment
     owner             = var.owner
-
+    
     tags = {
         Project   = var.project
         ManagedBy = "terraform"
@@ -52,7 +52,8 @@ module "ec2" {
     key_name           = var.key_name
     environment        = var.environment
     owner              = var.owner
-    security_group_ids = [module.vpc.default_security_group_id]
+    iam_instance_profile = module.iam.instance_profile_name
+    security_group_ids = [each.value.remote_exec ? module.vpc.public_sg_id : module.vpc.private_sg_id]
 
     root_volume_size     = 20
     root_volume_type     = "gp3"
@@ -63,7 +64,8 @@ module "ec2" {
 
     inline_script = [
         "echo Booting EC2 ${each.key}",
-        "sudo apt update -y"
+        "sudo apt update -y",
+        "sudo apt install awscli -y"
     ]
 
     tags = {
@@ -72,4 +74,23 @@ module "ec2" {
     }
 
     depends_on = [module.vpc]
+}
+
+module "s3_storage" {
+  source = "../../modules/s3"
+
+  bucket_name  = "my-unique-bucket-name-${var.project}-${var.environment}"
+  environment  = "staging"
+  tags = {
+    Owner       = "DevOps Team"
+    Project     = "Ecommerce"
+  }
+}
+
+module "iam" {
+  source                 = "../../modules/iam"
+  bucket_name            = module.s3_storage.bucket_name
+  role_name              = "ec2-s3-access-role"
+  policy_name            = "ec2-s3-policy"
+  instance_profile_name  = "ec2-s3-profile"
 }

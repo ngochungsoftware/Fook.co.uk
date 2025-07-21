@@ -5,6 +5,7 @@ resource "aws_instance" "with_provisioner" {
     subnet_id = var.subnet_id               # VPC subnet where instance will be launched
     vpc_security_group_ids = var.security_group_ids  # Security groups for network rules
     key_name = var.key_name                 # SSH key pair name
+    iam_instance_profile = var.iam_instance_profile
 
     associate_public_ip_address = true      # Assigns a public IP to instance
     tags = merge(var.tags, {               # Resource tagging
@@ -65,6 +66,7 @@ resource "aws_instance" "without_provisioner" {
     subnet_id = var.subnet_id               # VPC subnet where instance will be launched
     vpc_security_group_ids = var.security_group_ids  # Security groups for network rules
     key_name = var.key_name                 # SSH key pair name
+    iam_instance_profile = var.iam_instance_profile
 
     associate_public_ip_address = false    # Assigns a public IP to instance
     tags = merge(var.tags, {               # Resource tagging

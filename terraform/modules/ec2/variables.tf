@@ -78,3 +78,9 @@ variable "enable_remote_exec" {
   type    = bool
   default = false
 }
+
+variable "iam_instance_profile" {
+  description = "Tên IAM instance profile gắn cho EC2 (nếu có)"
+  type        = string
+  default     = null
+}

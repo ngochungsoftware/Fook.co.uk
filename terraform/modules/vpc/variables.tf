@@ -44,3 +44,9 @@ variable "subnet_name" {
   description = "Name tag for the subnet"
   type        = string
 }
+
+variable "enable_remote_exec" {
+  description = "Enable remote execution of commands on the instance"
+  type    = bool
+  default = false
+}
