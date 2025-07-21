@@ -1,0 +1,14 @@
+# playbook_join_worker.yaml
+---
+- name: Join worker vào cluster tự động
+  hosts: k8s_worker
+  become: yes
+  tasks:
+    - name: Lấy join command từ master (qua Ansible fact)
+      set_fact:
+        kubeadm_join_cmd: "{{ hostvars[groups['mastera][0]].kubeadm_join_cmd }}"
+
+    - name: Join vào cluster K8s
+      shell: "{{ kubeadm_join_cmd }} --v=5"
+      args:
+        creates: /etc/kubernetes/kubelet.conf

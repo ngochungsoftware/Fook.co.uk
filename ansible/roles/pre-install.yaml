@@ -1,0 +1,75 @@
+---
+- name: Disable swap, load modules, and set sysctl for Kubernetes node
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Tắt swap ngay lập tức
+      ansible.builtin.command: swapoff -a
+      args:
+        warn: false
+
+    - name: Comment tất cả dòng swap trong /etc/fstab
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^(\s*[^#].*\s+swap\s+.*)$'
+        replace: '#\1'
+
+    - name: Tạo file modules-load.d cho overlay và br_netfilter
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/k8s.conf
+        content: |
+          overlay
+          br_netfilter
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Load module overlay
+      community.general.modprobe:
+        name: overlay
+        state: present
+
+    - name: Load module br_netfilter
+      community.general.modprobe:
+        name: br_netfilter
+        state: present
+
+    - name: Tạo file sysctl.d/k8s.conf
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/k8s.conf
+        content: |
+          net.bridge.bridge-nf-call-iptables  = 1
+          net.bridge.bridge-nf-call-ip6tables = 1
+          net.ipv4.ip_forward                 = 1
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Reload sysctl để áp dụng cấu hình
+      ansible.builtin.command: sysctl --system
+
+    - name: Kiểm tra module br_netfilter đã load chưa
+      ansible.builtin.shell: lsmod | grep br_netfilter
+      register: br_netfilter_status
+      changed_when: false
+
+    - name: Kiểm tra module overlay đã load chưa
+      ansible.builtin.shell: lsmod | grep overlay
+      register: overlay_status
+      changed_when: false
+
+    - name: Kiểm tra giá trị sysctl
+      ansible.builtin.shell: sysctl net.bridge.bridge-nf-call-iptables net.bridge.bridge-nf-call-ip6tables net.ipv4.ip_forward
+      register: sysctl_status
+      changed_when: false
+
+    - name: Hiển thị kết quả kiểm tra modules
+      ansible.builtin.debug:
+        msg:
+          - "br_netfilter: {{ br_netfilter_status.stdout }}"
+          - "overlay: {{ overlay_status.stdout }}"
+
+    - name: Hiển thị kết quả kiểm tra sysctl
+      ansible.builtin.debug:
+        msg: "{{ sysctl_status.stdout_lines }}"
