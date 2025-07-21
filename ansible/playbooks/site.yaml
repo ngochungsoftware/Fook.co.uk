@@ -1,0 +1,20 @@
+---
+- name: Cấu hình tất cả node cho K8s Cluster
+  hosts: k8s_cluster
+  become: yes
+  roles:
+    - preinstall
+    - containerd
+    - k8s
+
+- name: Init master node
+  hosts: k8s_master
+  become: yes
+  roles:
+    - master
+
+- name: Join worker node
+  hosts: k8s_worker
+  become: yes
+  roles:
+    - worker

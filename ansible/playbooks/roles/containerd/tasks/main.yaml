@@ -1,0 +1,51 @@
+- name: Download containerd
+  get_url:
+    url: "https://github.com/containerd/containerd/releases/download/v1.7.14/containerd-1.7.14-linux-arm64.tar.gz"
+    dest: /tmp/containerd.tar.gz
+    mode: '0644'
+- name: Extract containerd
+  unarchive:
+    src: /tmp/containerd.tar.gz
+    dest: /usr/local
+    remote_src: yes
+- name: Download runc
+  get_url:
+    url: "https://github.com/opencontainers/runc/releases/download/v1.1.12/runc.arm64"
+    dest: /usr/local/sbin/runc
+    mode: '0755'
+- name: Download CNI plugins
+  get_url:
+    url: "https://github.com/containernetworking/plugins/releases/download/v1.5.0/cni-plugins-linux-arm64-v1.5.0.tgz"
+    dest: /tmp/cni-plugins.tgz
+- name: Ensure /opt/cni/bin exists
+  file:
+    path: /opt/cni/bin
+    state: directory
+    mode: '0755'
+- name: Extract CNI plugins
+  unarchive:
+    src: /tmp/cni-plugins.tgz
+    dest: /opt/cni/bin
+    remote_src: yes
+- name: Ensure /usr/local/lib/systemd/system exists
+  file:
+    path: /usr/local/lib/systemd/system
+    state: directory
+    mode: '0755'
+- name: Download containerd.service
+  get_url:
+    url: "https://raw.githubusercontent.com/containerd/containerd/main/containerd.service"
+    dest: /usr/local/lib/systemd/system/containerd.service
+    mode: '0644'
+- name: Create /etc/containerd/
+  file: path=/etc/containerd state=directory
+- name: Generate containerd config
+  shell: containerd config default > /etc/containerd/config.toml
+  args:
+    creates: /etc/containerd/config.toml
+- name: Enable & Start containerd
+  systemd:
+    name: containerd
+    daemon_reload: yes
+    enabled: yes
+    state: started

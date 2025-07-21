@@ -1,0 +1,54 @@
+- name: Install dependencies
+  apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gpg
+    state: present
+    update_cache: yes
+
+- name: Ensure /etc/apt/keyrings directory exists
+  file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Download Kubernetes apt repo key
+  get_url:
+    url: https://pkgs.k8s.io/core:/stable:/v1.31/deb/Release.key
+    dest: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+    mode: '0644'
+  register: k8s_apt_key
+
+- name: Convert repo key to gpg keyring (if needed)
+  shell: |
+    gpg --dearmor < /etc/apt/keyrings/kubernetes-apt-keyring.gpg > /etc/apt/keyrings/kubernetes-apt-keyring.gpg.new && \
+    mv /etc/apt/keyrings/kubernetes-apt-keyring.gpg.new /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+  args:
+    creates: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+  when: k8s_apt_key.changed
+  # (Nếu cần convert, sẽ chạy, nếu file đã là gpg keyring thì không sao)
+
+- name: Add Kubernetes repo to apt sources
+  lineinfile:
+    path: /etc/apt/sources.list.d/kubernetes.list
+    line: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.31/deb/ /"
+    create: yes
+
+- name: apt update
+  apt:
+    update_cache: yes
+
+- name: Install kubelet, kubeadm, kubectl
+  apt:
+    name:
+      - kubelet=1.31.5-1.1
+      - kubeadm=1.31.5-1.1
+      - kubectl=1.31.5-1.1
+    state: present
+
+- name: Hold K8s packages
+  shell: apt-mark hold kubelet kubeadm kubectl
+  args:
+    warn: false
