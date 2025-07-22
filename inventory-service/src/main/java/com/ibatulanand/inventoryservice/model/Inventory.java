@@ -2,14 +2,14 @@ package com.ibatulanand.inventoryservice.model;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Getter;
+import lombok.Builder;
+import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Entity
-@Table(name = "t_inventory")
-@Getter
-@Setter
+@Table(name = "inventory")
+@Data
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class Inventory {
