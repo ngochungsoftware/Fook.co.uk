@@ -1,3 +1,12 @@
+- name: Xóa file key và repo cũ của Kubernetes (nếu có)
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+    - /etc/apt/keyrings/kubernetes-apt-release.key
+    - /etc/apt/sources.list.d/kubernetes.list
+    
 - name: Install dependencies
   apt:
     name:
@@ -14,23 +23,20 @@
     state: directory
     mode: '0755'
 
-- name: Download Kubernetes apt repo key
+- name: Download Kubernetes repo key (ASCII, will convert after)
   get_url:
     url: https://pkgs.k8s.io/core:/stable:/v1.31/deb/Release.key
-    dest: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+    dest: /etc/apt/keyrings/kubernetes-apt-release.key
     mode: '0644'
-  register: k8s_apt_key
+    force: yes  # luôn tải lại nếu có update key
 
-- name: Convert repo key to gpg keyring (if needed)
-  shell: |
-    gpg --dearmor < /etc/apt/keyrings/kubernetes-apt-keyring.gpg > /etc/apt/keyrings/kubernetes-apt-keyring.gpg.new && \
-    mv /etc/apt/keyrings/kubernetes-apt-keyring.gpg.new /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+- name: Convert key to gpg keyring (binary)
+  command: >
+    gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg /etc/apt/keyrings/kubernetes-apt-release.key
   args:
     creates: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-  when: k8s_apt_key.changed
-  # (Nếu cần convert, sẽ chạy, nếu file đã là gpg keyring thì không sao)
 
-- name: Add Kubernetes repo to apt sources
+- name: Add Kubernetes apt repository
   lineinfile:
     path: /etc/apt/sources.list.d/kubernetes.list
     line: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.31/deb/ /"

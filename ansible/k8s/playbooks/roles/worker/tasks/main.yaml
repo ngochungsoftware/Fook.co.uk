@@ -6,7 +6,11 @@
 
 - name: Set join command
   set_fact:
-    kubeadm_join_cmd: "{{ join_cmd_file['content'] | b64decode | trim }}"
+    kubeadm_join_cmd: "{{ (join_cmd_file['content'] | b64decode | trim) | regex_replace('\\\\\\s*', ' ') | regex_replace('\\s+', ' ') | trim }}"
+
+- name: Debug join command (in ra để kiểm tra)
+  debug:
+    msg: "Join command là: {{ kubeadm_join_cmd }}"
 
 - name: Join cluster
   shell: "{{ kubeadm_join_cmd }}"

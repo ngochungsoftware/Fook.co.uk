@@ -51,6 +51,13 @@ resource "aws_security_group" "public" {
     cidr_blocks = ["0.0.0.0/0"] # Dev/test thôi, prod nên thu hẹp lại!
   }
 
+  ingress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = [var.public_subnet_cidr] # Dev/test thôi, prod nên thu hẹp lại!
+  }
+
   egress {
     from_port   = 0
     to_port     = 0

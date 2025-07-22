@@ -25,3 +25,11 @@
       net.ipv4.ip_forward                 = 1
 - name: Apply sysctl
   command: sysctl --system
+- name: Set hostname cho từng node
+  hostname:
+    name: "{{ hostname_map[inventory_hostname] }}"
+  vars:
+    hostname_map:
+      master: master
+      worker1: node1
+      worker2: node2

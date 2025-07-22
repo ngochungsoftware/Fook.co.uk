@@ -1,0 +1,25 @@
+- name: Initialize kubeadm
+  shell: |
+    kubeadm init --pod-network-cidr=192.168.1.0/24 --apiserver-advertise-address=192.168.1.69 --node-name master | tee /root/kubeadm-init.log
+  args:
+    creates: /etc/kubernetes/admin.conf
+
+- name: Lấy lệnh join từ log
+  shell: |
+    grep -A 2 "kubeadm join" /root/kubeadm-init.log > /tmp/kubeadm_join_cmd.sh
+  args:
+    creates: /tmp/kubeadm_join_cmd.sh
+  register: join_cmd
+  failed_when: join_cmd.rc != 0
+
+- name: Setup kubeconfig for current user and install Calico CNI
+  shell: |
+    mkdir -p $HOME/.kube
+    sudo cp -f /etc/kubernetes/admin.conf $HOME/.kube/config
+    sudo chown $(id -u):$(id -g) $HOME/.kube/config
+    kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.28.0/manifests/tigera-operator.yaml
+    curl https://raw.githubusercontent.com/projectcalico/calico/v3.28.0/manifests/custom-resources.yaml -O
+    kubectl apply -f custom-resources.yaml
+  become: false
+  args:
+    creates: "{{ lookup('env','HOME') }}/.kube/config"

@@ -19,21 +19,25 @@ module "vpc" {
 locals {
     ec2_instances = {
         public-1 = {
+            instance_type = "t4g.small"
             subnet_id = module.vpc.public_subnet_id
             name      = "${var.project}-${var.environment}-public"
             remote_exec = true
         }
         public-2 = {
+            instance_type = "t4g.nano"
             subnet_id = module.vpc.public_subnet_id
             name      = "${var.project}-${var.environment}-public-2"
             remote_exec = true
         }
         public-3 = {
+            instance_type = "t4g.nano"
             subnet_id = module.vpc.public_subnet_id
             name      = "${var.project}-${var.environment}-public-3"
             remote_exec = true
         }
         private = {
+            instance_type = "t4g.nano"
             subnet_id = module.vpc.private_subnet_id
             name      = "${var.project}-${var.environment}-private"
             remote_exec = false
@@ -46,7 +50,7 @@ module "ec2" {
     source   = "../../modules/ec2"
 
     ami_id             = var.ami_id
-    instance_type      = var.instance_type
+    instance_type      = each.value.instance_type
     subnet_id          = each.value.subnet_id
     instance_name      = each.value.name
     key_name           = var.key_name
@@ -64,8 +68,7 @@ module "ec2" {
 
     inline_script = [
         "echo Booting EC2 ${each.key}",
-        "sudo apt update -y",
-        "sudo apt install awscli -y"
+        "sudo apt update -y"
     ]
 
     tags = {

@@ -1,0 +1,54 @@
+- name: Set hostname cho các node
+  hosts: all
+  become: yes
+  tasks:
+    - name: Đặt hostname mong muốn
+      hostname:
+        name: "{{ node_name }}"
+
+- name: Install K3s master
+  hosts: master
+  become: yes
+  tasks:
+    - name: Install K3s (master)
+      shell: curl -sfL https://get.k3s.io | sh -
+      args:
+        creates: /usr/local/bin/k3s
+
+    - name: Lấy node-token cho worker join
+      slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: k3s_token
+
+    - name: Ghi info token, IP master vào host ảo dùng cho worker
+      add_host:
+        name: "k3s_control"
+        k3s_join_token: "{{ k3s_token.content | b64decode | trim }}"
+        k3s_master_ip: "{{ ansible_host_private }}"
+      delegate_to: localhost
+
+    - name: Copy kubeconfig về local (máy chạy ansible)
+      fetch:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: ./kubeconfig/k3s.yaml
+        flat: yes
+
+    - name: Chỉnh lại server IP trong kubeconfig (máy local)
+      replace:
+        path: ./kubeconfig/k3s.yaml
+        regexp: 'server: https://127.0.0.1:6443'
+        replace: "server: https://{{ ansible_host_private }}:6443"
+      delegate_to: localhost
+
+- name: Install K3s worker
+  hosts: worker
+  become: yes
+  vars:
+    k3s_url: "https://{{ hostvars['k3s_control']['k3s_master_ip'] }}:6443"
+    k3s_token: "{{ hostvars['k3s_control']['k3s_join_token'] }}"
+  tasks:
+    - name: Cài K3s agent
+      shell: |
+        curl -sfL https://get.k3s.io | K3S_URL={{ k3s_url }} K3S_TOKEN={{ k3s_token }} sh -
+      args:
+        creates: /usr/local/bin/k3s-agent
