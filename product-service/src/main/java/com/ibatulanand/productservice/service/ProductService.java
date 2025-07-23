@@ -22,6 +22,7 @@ public class ProductService {
                 .name(productRequest.getName())
                 .description(productRequest.getDescription())
                 .price(productRequest.getPrice())
+                .imageUrls(productRequest.getImageUrls()) // THÊM DÒNG NÀY
                 .build();
 
         productRepository.save(product);
@@ -39,6 +40,7 @@ public class ProductService {
                 .name(product.getName())
                 .description(product.getDescription())
                 .price(product.getPrice())
+                .imageUrls(product.getImageUrls())
                 .build();
     }
 }

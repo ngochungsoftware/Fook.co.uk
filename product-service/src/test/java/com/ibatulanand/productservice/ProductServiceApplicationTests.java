@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProductServiceApplicationTests {
 
     @Container
-    static MongoDBContainer mongoDBContainer = new MongoDBContainer("mongo:4.4.24");
+    static MongoDBContainer mongoDBContainer = new MongoDBContainer("mongo:7");
     @Autowired
     private MockMvc mockMvc;
     @Autowired
@@ -42,22 +42,13 @@ class ProductServiceApplicationTests {
 
     @Test
     void shouldCreateProduct() throws Exception {
-        ProductRequest productRequest = getProductRequest();
-        String productRequestString = objectMapper.writeValueAsString(productRequest);
-
-        mockMvc.perform(MockMvcRequestBuilders.post("/api/product")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(productRequestString))
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/api/product")
+                        .param("name", "iPhone 15")
+                        .param("description", "Apple iPhone 15")
+                        .param("price", "1500")
+                        .contentType(MediaType.MULTIPART_FORM_DATA))
                 .andExpect(status().isCreated());
+
         Assertions.assertEquals(1, productRepository.findAll().size());
     }
-    
-    private ProductRequest getProductRequest() {
-        return ProductRequest.builder()
-                .name("Iphone 15")
-                .description("Apple Iphone 15")
-                .price(BigDecimal.valueOf(1500))
-                .build();
-    }
-
 }
