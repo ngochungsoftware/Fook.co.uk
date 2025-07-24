@@ -5,7 +5,7 @@ import com.ibatulanand.productservice.dto.ProductResponse;
 import com.ibatulanand.productservice.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,8 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,12 +32,52 @@ public class ProductController {
     @Value("${file.upload-dir:uploads}")
     private String uploadDir;
 
+    //  CREATE PRODUCT
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
     public ResponseEntity<Map<String, Object>> createProduct(
             @RequestParam("name") String name,
             @RequestParam("description") String description,
             @RequestParam("price") BigDecimal price,
+            @RequestParam("quantity") Integer quantity,
+            @RequestParam(value = "images", required = true) MultipartFile[] images) {
+
+        try {
+            List<String> imageUrls = uploadImages(images);
+            
+            ProductRequest request = ProductRequest.builder()
+                    .name(name)
+                    .description(description)
+                    .price(price)
+                    .quantity(quantity)
+                    .imageUrls(imageUrls)
+                    .build();
+
+            String skuCode = productService.createProduct(request);
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("message", "Product created successfully");
+            response.put("skuCode", skuCode);
+            response.put("quantity", quantity);
+            response.put("imagesCount", imageUrls.size());
+            response.put("imageUrls", imageUrls);
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    //  UPDATE PRODUCT
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, Object>> updateProduct(
+            @PathVariable String id,
+            @RequestParam("name") String name,
+            @RequestParam("description") String description,
+            @RequestParam("price") BigDecimal price,
+            @RequestParam(value = "quantity", required = false) Integer quantity, // Optional quantity
             @RequestParam(value = "images", required = false) MultipartFile[] images) {
 
         try {
@@ -47,80 +87,134 @@ public class ProductController {
                     .name(name)
                     .description(description)
                     .price(price)
+                    .quantity(quantity) // Include quantity
                     .imageUrls(imageUrls)
                     .build();
 
-            productService.createProduct(request);
+            productService.updateProduct(id, request);
             
             Map<String, Object> response = new HashMap<>();
-            response.put("message", "Product created successfully");
+            response.put("message", "Product updated successfully");
+            if (quantity != null) {
+                response.put("quantityUpdated", quantity);
+            }
             response.put("imagesCount", imageUrls.size());
-            response.put("imageUrls", imageUrls);
             
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(response);
-                    
-        } catch (IllegalArgumentException e) {
-            // HANDLE DUPLICATE ERROR
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("error", e.getMessage());
+            return ResponseEntity.ok(response);
             
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(errorResponse);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
         }
     }
 
+    //  GET ALL PRODUCTS (basic info only)
     @GetMapping
-    @ResponseStatus(HttpStatus.OK)
     public List<ProductResponse> getAllProducts() {
         return productService.getAllProducts();
     }
 
-    // COMPLETE METHOD NÀY
+    //  GET ALL PRODUCTS WITH PAGINATION
+    @GetMapping("/page")
+    public ResponseEntity<Map<String, Object>> getAllProductsPaginated(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        
+        try {
+            Page<ProductResponse> productPage = productService.getAllProducts(page, size);
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("products", productPage.getContent());
+            response.put("currentPage", productPage.getNumber());
+            response.put("totalPages", productPage.getTotalPages());
+            response.put("totalElements", productPage.getTotalElements());
+            response.put("hasNext", productPage.hasNext());
+            response.put("hasPrevious", productPage.hasPrevious());
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    //  GET PRODUCT BY ID
+    @GetMapping("/{id}")
+    public ResponseEntity<ProductResponse> getProductById(@PathVariable String id) {
+        try {
+            ProductResponse product = productService.getProductById(id);
+            return ResponseEntity.ok(product);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+    
+    //  GET PRODUCT BY NAME
+    @GetMapping("/name/{name}")
+    public ResponseEntity<ProductResponse> getProductByName(@PathVariable String name) {
+        try {
+            ProductResponse product = productService.getProductByName(name);
+            return ResponseEntity.ok(product);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    //  DELETE PRODUCT
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, Object>> deleteProduct(@PathVariable String id) {
+        try {
+            String skuCode = productService.deleteProduct(id);
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("message", "Product deleted successfully");
+            response.put("deletedSkuCode", skuCode);
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    //  IMAGE UPLOAD
     private List<String> uploadImages(MultipartFile[] images) {
         List<String> imageUrls = new ArrayList<>();
         
-        // THÊM LOG DEBUG
-        System.out.println("Images received: " + (images != null ? images.length : "null"));
-        
-        if (images != null && images.length > 0) {
+        if (images != null) {
             for (MultipartFile image : images) {
-                if (!image.isEmpty()) {  // THÊM CHECK EMPTY
+                if (!image.isEmpty()) {
                     try {
-                        String imageUrl = uploadAndGetUrl(image);
-                        System.out.println("Uploaded image URL: " + imageUrl); // DEBUG
-                        if (imageUrl != null) {
-                            imageUrls.add(imageUrl);
+                        String fileName = UUID.randomUUID().toString() + "_" + image.getOriginalFilename();
+                        Path uploadPath = Paths.get(uploadDir);
+                        if (!Files.exists(uploadPath)) {
+                            Files.createDirectories(uploadPath);
                         }
+                        Path filePath = uploadPath.resolve(fileName);
+                        Files.copy(image.getInputStream(), filePath);
+                        imageUrls.add("/api/files/" + fileName);
                     } catch (IOException e) {
-                        System.err.println("Failed to upload image: " + e.getMessage());
+                        throw new RuntimeException("Failed to upload image: " + e.getMessage(), e);
                     }
                 }
             }
         }
         
-        System.out.println("Final imageUrls: " + imageUrls); // DEBUG
         return imageUrls;
     }
 
-    // THÊM METHOD NÀY
-    private String uploadAndGetUrl(MultipartFile file) throws IOException {
-        // Tạo thư mục nếu chưa tồn tại
-        Path uploadPath = Paths.get(uploadDir);
-        if (!Files.exists(uploadPath)) {
-            Files.createDirectories(uploadPath);
+    //  GET PRODUCT BY SKU (for OrderService)
+    @GetMapping("/sku/{skuCode}")
+    public ResponseEntity<ProductResponse> getProductBySkuCode(@PathVariable String skuCode) {
+        try {
+            ProductResponse product = productService.getProductBySkuCode(skuCode);
+            return ResponseEntity.ok(product);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
         }
-
-        // Tạo tên file unique
-        String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-        Path filePath = uploadPath.resolve(fileName);
-
-        // Lưu file
-        Files.copy(file.getInputStream(), filePath);
-
-        // Trả về URL
-        return "/api/files/" + fileName;
     }
 }

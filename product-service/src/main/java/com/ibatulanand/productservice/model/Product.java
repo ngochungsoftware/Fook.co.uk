@@ -22,4 +22,5 @@ public class Product {
     private String description;
     private BigDecimal price;
     private List<String> imageUrls;
+    private String skuCode;
 }

@@ -17,5 +17,6 @@ public class ProductResponse {
     private String name;
     private String description;
     private BigDecimal price;
-    private List<String> imageUrls; // Thêm field này
+    private List<String> imageUrls;
+    private String skuCode;
 }

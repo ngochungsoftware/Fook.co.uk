@@ -16,5 +16,6 @@ public class ProductRequest {
     private String name;
     private String description;
     private BigDecimal price;
-    private List<String> imageUrls; // Thêm field này
+    private List<String> imageUrls;
+    private Integer quantity;
 }
