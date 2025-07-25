@@ -8,8 +8,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class CustomerInfoDto {
-    private String firstName;      // Tên
-    private String lastName;       // Họ
+    private String name; 
     private String phone;          // Số điện thoại
     private String address;        // Địa chỉ
     private String city;           // Tỉnh/Thành phố

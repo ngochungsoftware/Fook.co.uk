@@ -130,7 +130,7 @@ public class ProductService {
         return mapToProductResponse(product);
     }
 
-    // ✅ GET PRODUCT BY SKU CODE
+    //GET PRODUCT BY SKU CODE
     @Transactional(readOnly = true)
     public ProductResponse getProductBySkuCode(String skuCode) {
         Product product = productRepository.findBySkuCode(skuCode)

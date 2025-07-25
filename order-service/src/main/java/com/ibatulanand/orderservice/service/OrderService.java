@@ -1,11 +1,13 @@
 package com.ibatulanand.orderservice.service;
 
+import com.ibatulanand.orderservice.OrderPlacedEvent;
+import com.ibatulanand.orderservice.dto.CustomerInfoDto;  //FIXED: Direct import
 import com.ibatulanand.orderservice.dto.OrderLineItemsDto;
 import com.ibatulanand.orderservice.dto.OrderRequest;
-import com.ibatulanand.orderservice.event.OrderPlacedEvent;
 import com.ibatulanand.orderservice.model.Order;
 import com.ibatulanand.orderservice.model.OrderLineItems;
 import com.ibatulanand.orderservice.repository.OrderRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -117,49 +119,83 @@ public class OrderService {
 
     // =================== ORDER METHODS ===================
 
-    public String checkoutCart(String sessionId, String customerPhone) {
+    //FIXED: Single checkoutCart method with direct CustomerInfoDto
+    public String checkoutCart(String sessionId, CustomerInfoDto customerInfo) {
         Map<String, CartItemData> cart = sessionCarts.get(sessionId);
         if (cart == null || cart.isEmpty()) {
             throw new IllegalArgumentException("Cart is empty");
         }
 
-        // SECURITY: Refresh all prices before checkout
+        //Validate customer information
+        validateCustomerInfo(customerInfo);
+
+        //SECURITY: Refresh all prices before checkout
         for (CartItemData item : cart.values()) {
             BigDecimal currentPrice = getProductPrice(item.getSkuCode());
-            item.setPrice(currentPrice); // Update to current price
+            item.setPrice(currentPrice);
         }
 
-        // Convert cart to order request
-        OrderRequest orderRequest = new OrderRequest();
-        orderRequest.setCustomerPhone(customerPhone);
+        // Create order with full customer info
+        Order order = new Order();
+        order.setOrderNumber(UUID.randomUUID().toString());
+        
+        //FIXED: Match với Order entity fields
+        order.setCustomerName(customerInfo.getName());
+        order.setCustomerPhone(customerInfo.getPhone());
+        order.setShippingAddress(customerInfo.getAddress());    // ← Use shippingAddress
+        order.setShippingCity(customerInfo.getCity());          // ← Use shippingCity  
+        order.setOrderNotes(customerInfo.getNotes());           // ← Use orderNotes
+        order.setOrderDate(LocalDateTime.now());
         
         List<OrderLineItemsDto> orderItems = cart.values().stream()
                 .map(item -> {
                     OrderLineItemsDto dto = new OrderLineItemsDto();
                     dto.setSkuCode(item.getSkuCode());
                     dto.setQuantity(item.getQuantity());
-                    dto.setPrice(item.getPrice()); // Now using REAL current price
+                    dto.setPrice(item.getPrice());
                     return dto;
                 })
                 .collect(Collectors.toList());
         
-        orderRequest.setOrderLineItemsDtoList(orderItems);
+        order.setOrderLineItemsList(orderItems.stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList()));
         
-        // Calculate total
         BigDecimal total = getCartTotal(sessionId);
-        orderRequest.setTotalAmount(total);
+        order.setTotalAmount(total);
 
         try {
-            // Place order
-            String result = placeOrder(orderRequest);
+            // Save order to database
+            orderRepository.save(order);
             
-            // Clear cart after successful order
+            //Send enhanced Kafka event
+            OrderPlacedEvent event = new OrderPlacedEvent();
+            event.setOrderNumber(order.getOrderNumber());
+            event.setCustomerInfo(new OrderPlacedEvent.CustomerInfo(
+                order.getCustomerName(),        // ← Use combined name
+                customerInfo.getPhone(),
+                customerInfo.getAddress(),
+                customerInfo.getCity()
+            ));
+            
+            List<OrderPlacedEvent.OrderLineItem> eventItems = orderItems.stream()
+                    .map(item -> new OrderPlacedEvent.OrderLineItem(item.getSkuCode(), item.getQuantity()))
+                    .collect(Collectors.toList());
+            event.setOrderItems(eventItems);
+            
+            // Send to Kafka
+            kafkaTemplate.send("notificationTopic", event);
+            log.info("Order placed and event sent: {} for customer: {}", 
+                    order.getOrderNumber(), order.getCustomerName());
+            
+            // Clear cart
             sessionCarts.remove(sessionId);
             
-            return result;
+            return "Order Placed Successfully! Order Number: " + order.getOrderNumber();
+            
         } catch (Exception e) {
-            // Cart vẫn còn nếu order fail
-            throw e;
+            log.error("Order processing failed: {}", e.getMessage());
+            throw new IllegalArgumentException("Order processing failed: " + e.getMessage());
         }
     }
 
@@ -187,58 +223,26 @@ public class OrderService {
                                              ", but received: " + orderRequest.getTotalAmount());
         }
 
-        // Tạo inventory reduce requests
-        List<Map<String, Object>> inventoryRequests = orderLineItems.stream()
-                .map(item -> {
-                    Map<String, Object> request = new HashMap<>();
-                    request.put("skuCode", item.getSkuCode());
-                    request.put("quantity", item.getQuantity());
-                    return request;
-                })
-                .collect(Collectors.toList());
-
         try {
-            // ATOMIC OPERATION: Check and reduce inventory trong 1 call
-            Boolean inventoryReserved = webClientBuilder.build().post()
-                    .uri("http://localhost:8080/api/inventory/reserve")
-                    .bodyValue(inventoryRequests)
-                    .retrieve()
-                    .bodyToMono(Boolean.class)
-                    .block();
-
-            if (inventoryReserved == null || !inventoryReserved) {
-                throw new IllegalArgumentException("Insufficient inventory or product not found");
-            }
-
-            // Lưu order sau khi inventory đã được reserved
+            //EVENT-DRIVEN: Just save order, no inventory calls
             orderRepository.save(order);
             
-            // Gửi Kafka notification
-            try {
-                kafkaTemplate.send("notificationTopic", new OrderPlacedEvent(order.getOrderNumber()));
-                System.out.println("Order placed and notification sent: " + order.getOrderNumber());
-            } catch (Exception e) {
-                System.err.println("Kafka notification failed: " + e.getMessage());
-            }
+            //Send Kafka event with inventory info
+            OrderPlacedEvent event = new OrderPlacedEvent();
+            event.setOrderNumber(order.getOrderNumber());
+            
+            List<OrderPlacedEvent.OrderLineItem> eventItems = orderLineItems.stream()
+                    .map(item -> new OrderPlacedEvent.OrderLineItem(item.getSkuCode(), item.getQuantity()))
+                    .collect(Collectors.toList());
+            event.setOrderItems(eventItems);
+            
+            kafkaTemplate.send("notificationTopic", event);
+            log.info("Order placed and event sent: {}", order.getOrderNumber());
             
             return "Order Placed Successfully! Order Number: " + order.getOrderNumber();
             
         } catch (Exception e) {
-            System.err.println("Order processing failed: " + e.getMessage());
-            
-            // Restore inventory nếu có lỗi
-            try {
-                webClientBuilder.build().post()
-                        .uri("http://localhost:8080/api/inventory/restore")
-                        .bodyValue(inventoryRequests)
-                        .retrieve()
-                        .bodyToMono(Boolean.class)
-                        .block();
-                System.out.println("Inventory restored due to order failure");
-            } catch (Exception restoreError) {
-                System.err.println("Failed to restore inventory: " + restoreError.getMessage());
-            }
-            
+            log.error("Order processing failed: {}", e.getMessage());
             throw new IllegalArgumentException("Order processing failed: " + e.getMessage());
         }
     }
@@ -275,7 +279,7 @@ public class OrderService {
             // Call ProductService to get current price
             Map<String, Object> product = webClientBuilder.build()
                     .get()
-                    .uri("http://localhost:8082/api/product/sku/" + skuCode)
+                    .uri("http://localhost:8081/api/product/sku/" + skuCode)
                     .retrieve()
                     .bodyToMono(Map.class)
                     .block();
@@ -298,7 +302,32 @@ public class OrderService {
         }
     }
 
-    // Inner class cho cart item data
+    // Validation method
+    //FIXED: Use direct CustomerInfoDto parameter
+    private void validateCustomerInfo(CustomerInfoDto customerInfo) {
+        if (customerInfo == null) {
+            throw new IllegalArgumentException("Customer information is required");
+        }
+        if (customerInfo.getName() == null || customerInfo.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Name is required");
+        }
+        if (customerInfo.getPhone() == null || customerInfo.getPhone().trim().isEmpty()) {
+            throw new IllegalArgumentException("Phone number is required");
+        }
+        if (customerInfo.getAddress() == null || customerInfo.getAddress().trim().isEmpty()) {
+            throw new IllegalArgumentException("Address is required");
+        }
+        if (customerInfo.getCity() == null || customerInfo.getCity().trim().isEmpty()) {
+            throw new IllegalArgumentException("City is required");
+        }
+        
+        //Phone number validation
+        if (!customerInfo.getPhone().matches("^[0-9]{10,11}$")) {
+            throw new IllegalArgumentException("Invalid phone number format");
+        }
+    }
+
+    // Inner class for cart item data
     public static class CartItemData {
         private String skuCode;
         private Integer quantity;
@@ -310,6 +339,8 @@ public class OrderService {
             this.price = price;
         }
 
+        public CartItemData() {}
+        
         // Getters and setters
         public String getSkuCode() { return skuCode; }
         public void setSkuCode(String skuCode) { this.skuCode = skuCode; }
