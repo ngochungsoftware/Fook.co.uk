@@ -1,0 +1,56 @@
+<div class="product-card">
+  <div class="product-image">
+    <img [src]="product.image" [alt]="product.name">
+    <div class="product-overlay">
+      <button class="wishlist-btn" (click)="onAddToWishlist()">
+        <i class="heart-icon">♥</i>
+      </button>
+    </div>
+  </div>
+  
+  <div class="product-info">
+    <h3 class="product-name">{{ product.name }}</h3>
+    
+    <div class="product-rating">
+      <div class="stars">
+        <span *ngFor="let star of getStars(product.rating)" 
+              [class.filled]="star" 
+              class="star">★</span>
+      </div>
+      <span class="rating-text">{{ product.rating }} ({{ product.reviews }} reviews)</span>
+    </div>
+    
+    <p class="product-description">{{ product.description }}</p>
+    
+    <div class="product-category">
+      <span class="category-tag">{{ product.category }}</span>
+    </div>
+    
+    <div class="product-stock">
+      <span class="stock-text" [class.low-stock]="product.stock < 10">
+        {{ product.stock > 0 ? 'In Stock: ' + product.stock : 'Out of Stock' }}
+      </span>
+    </div>
+    
+    <div class="product-price">
+      <span class="price">${{ product.price.toFixed(2) }}</span>
+    </div>
+    
+    <div class="quantity-selector" *ngIf="product.stock > 0">
+      <label for="quantity">Quantity:</label>
+      <div class="quantity-controls">
+        <button class="qty-btn" (click)="decreaseQuantity()" [disabled]="quantity <= 1">-</button>
+        <input type="number" id="quantity" [(ngModel)]="quantity" min="1" [max]="product.stock" class="qty-input">
+        <button class="qty-btn" (click)="increaseQuantity()" [disabled]="quantity >= product.stock">+</button>
+      </div>
+    </div>
+    
+    <button class="add-to-cart-btn" 
+            (click)="onAddToCart()" 
+            [disabled]="product.stock === 0"
+            [class.disabled]="product.stock === 0">
+      <i class="cart-icon">🛒</i>
+      {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+    </button>
+  </div>
+</div> 

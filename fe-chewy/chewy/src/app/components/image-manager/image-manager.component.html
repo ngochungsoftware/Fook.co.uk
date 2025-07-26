@@ -1,0 +1,72 @@
+<div class="image-manager">
+  <div class="manager-header">
+    <h2>Quản lý Ảnh</h2>
+    <p>Thêm, xóa và quản lý ảnh sản phẩm và tin tức</p>
+  </div>
+
+  <div class="manager-tabs">
+    <button 
+      [class.active]="selectedImageType === 'product'"
+      (click)="selectedImageType = 'product'">
+      Ảnh Sản phẩm
+    </button>
+    <button 
+      [class.active]="selectedImageType === 'news'"
+      (click)="selectedImageType = 'news'">
+      Ảnh Tin tức
+    </button>
+  </div>
+
+  <div class="add-image-section">
+    <h3>Thêm ảnh mới</h3>
+    <div class="add-form">
+      <input 
+        type="text" 
+        [(ngModel)]="newImageName" 
+        placeholder="Tên ảnh (ví dụ: banh-kem-dau-tay)"
+        class="form-input">
+      <input 
+        type="text" 
+        [(ngModel)]="newImagePath" 
+        placeholder="Đường dẫn ảnh (ví dụ: assets/images/ten-anh.jpg)"
+        class="form-input">
+      <button (click)="addNewImage()" class="add-btn">Thêm Ảnh</button>
+    </div>
+  </div>
+
+  <div class="images-grid">
+    <h3>{{ selectedImageType === 'product' ? 'Ảnh Sản phẩm' : 'Ảnh Tin tức' }}</h3>
+    
+    <div class="images-container">
+      <div 
+        *ngFor="let image of (selectedImageType === 'product' ? productImages : newsImages) | keyvalue"
+        class="image-item">
+        <div class="image-preview">
+          <img [src]="getImagePreview(image.value)" [alt]="image.key">
+        </div>
+        <div class="image-info">
+          <h4>{{ image.key }}</h4>
+          <p class="image-path">{{ image.value }}</p>
+          <div class="image-actions">
+            <button (click)="copyImagePath(image.value)" class="copy-btn">
+              Copy đường dẫn
+            </button>
+            <button (click)="removeImage(image.key)" class="remove-btn">
+              Xóa
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="usage-guide">
+    <h3>Hướng dẫn sử dụng</h3>
+    <ul>
+      <li><strong>Tên ảnh:</strong> Sử dụng tên không dấu, có thể dùng dấu gạch ngang (ví dụ: banh-kem-dau-tay)</li>
+      <li><strong>Đường dẫn:</strong> Đường dẫn tới file ảnh trong thư mục assets/images/</li>
+      <li><strong>Copy đường dẫn:</strong> Click để copy đường dẫn ảnh vào clipboard</li>
+      <li><strong>Xóa ảnh:</strong> Xóa ảnh khỏi danh sách quản lý (không xóa file thực tế)</li>
+    </ul>
+  </div>
+</div> 

@@ -1,0 +1,24 @@
+<!-- Chewy Junior E-commerce Interface -->
+<div class="app-container">
+  <!-- Header Component -->
+  <app-header></app-header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Hero Component -->
+    <app-hero></app-hero>
+
+    <!-- Products Section Component -->
+    <app-products-section 
+      [products]="featuredProducts"
+      (addToCart)="addToCart($event)"
+      (addToWishlist)="addToWishlist($event)">
+    </app-products-section>
+
+    <!-- News Section Component -->
+    <app-news-section [newsItems]="newsItems"></app-news-section>
+  </main>
+
+  <!-- Footer Component -->
+  <app-footer></app-footer>
+</div> 
