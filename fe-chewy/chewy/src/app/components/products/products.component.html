@@ -1,0 +1,74 @@
+<!-- Products Page -->
+<div class="app-container">
+  <!-- Header Component -->
+  <app-header></app-header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="products-container">
+      <div class="products-header">
+        <h1>Our Products</h1>
+        <p>Discover our amazing collection of pet products</p>
+      </div>
+
+      <div class="filters-section">
+        <div class="search-filter">
+          <input 
+            type="text" 
+            placeholder="Search products..." 
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchChange($event)"
+            class="search-input">
+        </div>
+
+        <div class="category-filter">
+          <select 
+            [(ngModel)]="selectedCategory"
+            (ngModelChange)="onCategoryChange($event)"
+            class="category-select">
+            <option value="">All Categories</option>
+            <option *ngFor="let category of categories" [value]="category">
+              {{ category }}
+            </option>
+          </select>
+        </div>
+
+        <button class="clear-filters-btn" (click)="clearFilters()" *ngIf="selectedCategory || searchQuery">
+          Clear Filters
+        </button>
+      </div>
+
+      <div class="products-content">
+        <div class="loading-spinner" *ngIf="loading">
+          <div class="spinner"></div>
+          <p>Loading products...</p>
+        </div>
+
+        <div class="products-grid" *ngIf="!loading">
+          <div class="no-products" *ngIf="filteredProducts.length === 0">
+            <div class="no-products-icon">🔍</div>
+            <h3>No products found</h3>
+            <p>Try adjusting your search or filter criteria</p>
+            <button class="clear-filters-btn" (click)="clearFilters()">
+              Clear All Filters
+            </button>
+          </div>
+
+          <app-product 
+            *ngFor="let product of filteredProducts"
+            [product]="product"
+            (addToCart)="onAddToCart($event)"
+            (addToWishlist)="onAddToWishlist($event)">
+          </app-product>
+        </div>
+
+        <div class="products-summary" *ngIf="!loading && filteredProducts.length > 0">
+          <p>Showing {{ filteredProducts.length }} of {{ products.length }} products</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer Component -->
+  <app-footer></app-footer>
+</div> 
