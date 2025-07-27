@@ -1,164 +1,235 @@
 ---
-version: "3.8"
 services:
-  # MySQL Config for order service
-  mysql-order:
-    container_name: mysql-order
-    image: mysql:latest
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: order_service
-      MYSQL_USER: ibatulanand
-      MYSQL_PASSWORD: password
-    volumes:
-      - ./mysql_order:/var/lib/mysql
-    ports:
-      - "3307:3306"
-    restart: always
 
-  # MySQL Config for inventory service
-  mysql-inventory:
-    container_name: mysql-inventory
-    image: mysql:latest
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: inventory_service
-      MYSQL_USER: ibatulanand
-      MYSQL_PASSWORD: password
-    volumes:
-      - ./mysql_inventory:/var/lib/mysql
-    ports:
-      - "3308:3306"
-    restart: always
-
-  # MongoDB Config for product service
-  mongo:
-    container_name: mongo
-    image: mongo:latest
-    restart: unless-stopped
+# MongoDB Service for Product Service
+  mongodb-product:
+    image: mongo:7
+    container_name: mongodb-product
     ports:
       - "27017:27017"
-    expose:
-      - "27017"
     volumes:
-      - ./mongo-data:/data/db
-
-  # Apache Kafka (Zookeeper) Config
-  zookeeper:
-    image: confluentinc/cp-zookeeper:latest
-    container_name: zookeeper
-    ports:
-      - "2181:2181"
+      - mongodb_data:/data/db
     environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
+      MONGO_INITDB_ROOT_USERNAME: product-service
+      MONGO_INITDB_ROOT_PASSWORD: 123456
+      MONGO_INITDB_DATABASE: product-service
+    networks:
+      - ecommerce-network-product
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
-  # Apache Kafka (Broker) Config
-  broker:
-    image: confluentinc/cp-kafka:latest
-    container_name: broker
+# MySQL Service for Inventory Service
+  mysql-inventory:
+    image: mysql:8
+    container_name: mysql-inventory
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: inventory_service
+      MYSQL_USER: inventory_user
+      MYSQL_PASSWORD: 123456
+    networks:
+      - ecommerce-network-inventory
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+# MySQL Service for Order Service
+  mysql-order:
+    image: mysql:8
+    container_name: mysql-order
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_order_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: order_service
+      MYSQL_USER: order_user
+      MYSQL_PASSWORD: 123456
+    networks:
+      - ecommerce-network-order
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+# =================== MESSAGE QUEUE ===================
+  kafka:
+    image: apache/kafka:latest
+    container_name: ecommerce-kafka
+    restart: always
     ports:
       - "9092:9092"
-    depends_on:
-      - zookeeper
+      - "29092:29092"
     environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://broker:29092
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,PLAINTEXT_HOST://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
 
-  # Discovery Server (Eureka Server) Config
-  discovery-server:
-    image: ibatulanandjp/discovery-server:latest
-    container_name: discovery-server
-    pull_policy: always
-    ports:
-      - "8761:8761"
-    environment:
-      - SERVER_PORT=8761
-    restart: always
 
-  # API Gateway Service Config
-  api-gateway:
-    image: ibatulanandjp/api-gateway:latest
-    container_name: api-gateway
-    pull_policy: always
-    ports:
-      - "8181:8080"
-    expose:
-      - "8181"
-    environment:
-      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka
-      - SERVER_PORT=8080
-    depends_on:
-      - discovery-server
-    restart: always
-
-  # Product Service Config
-  product-service:
-    container_name: product-service
-    image: ibatulanandjp/product-service:latest
-    pull_policy: always
-    environment:
-      - SPRING_DATA_MONGODB_URI=mongodb://mongo:27017/product-service
-      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
-      - SERVER_PORT=8080
-    depends_on:
-      - mongo
-      - discovery-server
-      - api-gateway
-    restart: always
-
-  # Order Service Config
-  order-service:
-    container_name: order-service
-    image: ibatulanandjp/order-service:latest
-    pull_policy: always
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-order:3306/order_service?allowPublicKeyRetrieval=true&useSSL=false
-      - SPRING_DATASOURCE_USERNAME=ibatulanand
-      - SPRING_DATASOURCE_PASSWORD=password
-      - SERVER_PORT=8080
-      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
-      - SPRING_KAFKA_BOOTSTRAPSERVERS=broker:29092
-    depends_on:
-      - mysql-order
-      - broker
-      - discovery-server
-      - api-gateway
-    restart: always
-
-  # Inventory Service Config
+# =================== INVENTORY SERVICE ===================
   inventory-service:
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
     container_name: inventory-service
-    image: ibatulanandjp/inventory-service:latest
-    pull_policy: always
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-inventory:3306/inventory_service?allowPublicKeyRetrieval=true&useSSL=false
-      - SPRING_DATASOURCE_USERNAME=ibatulanand
-      - SPRING_DATASOURCE_PASSWORD=password
-      - SERVER_PORT=8080
-      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
-    depends_on:
-      - mysql-inventory
-      - discovery-server
-      - api-gateway
     restart: always
-
-  # Notification Service Config
-  notification-service:
-    container_name: notification-service
-    image: ibatulanandjp/notification-service:latest
-    pull_policy: always
-    environment:
-      - SERVER_PORT=8080
-      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka
-      - SPRING_KAFKA_BOOTSTRAP_SERVERS=broker:29092
     depends_on:
-      - broker
-      - discovery-server
-      - api-gateway
-    restart: always 
+      mysql-inventory:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: mysql-inventory
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: inventory_service
+      MYSQL_USERNAME: inventory_user
+      MYSQL_PASSWORD: 123456
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - ecommerce-network-inventory
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+# =================== PRODUCT SERVICE ===================
+  product-service:
+    build:
+      context: ./product-service
+      dockerfile: Dockerfile
+    container_name: product-service
+    restart: always
+    depends_on:
+      mongodb-product:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MONGO_HOST: mongodb-product
+      MONGO_USERNAME: product-service
+      MONGO_PASSWORD: 123456
+      MONGO_PORT: 27017
+      MONGO_DATABASE: product-service
+      UPLOAD_DIR: /app/uploads
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - ecommerce-network-product
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+# =================== ORDER SERVICE ===================
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    container_name: order-service
+    restart: always
+    depends_on:
+      mysql-order:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: mysql-order
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: order_service
+      MYSQL_USERNAME: order_user
+      MYSQL_PASSWORD: 123456
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - ecommerce-network-order
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+# =================== NOTIFICATION SERVICE ===================
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: notification-service
+    restart: always
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+    networks:
+      - ecommerce-network
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+# ==================== NETWORKS ====================
+networks:
+  ecommerce-network:
+    driver: bridge
+    name: ecommerce-network
+  ecommerce-network-inventory:
+    driver: bridge
+    name: ecommerce-network-inventory
+  ecommerce-network-product:
+    driver: bridge
+    name: ecommerce-network-product
+  ecommerce-network-order:
+    driver: bridge
+    name: ecommerce-network-order
+
+# ==================== VOLUMES ====================
+volumes:
+  mongodb_data:
+    driver: local
+    name: mongodb_data
+  mysql_data:
+    driver: local
+    name: mysql_data
+  mysql_order_data:
+    driver: local
+    name: mysql_order_data
