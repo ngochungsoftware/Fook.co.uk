@@ -1,0 +1,22 @@
+{
+  "name": "ecommerce-api-test",
+  "version": "1.0.0",
+  "description": "API integration test for ecommerce microservices",
+  "main": "test-api-integration.js",
+  "scripts": {
+    "test-api": "node test-api-integration.js",
+    "test-admin": "node test-admin-api.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "form-data": "^4.0.0"
+  },
+  "keywords": [
+    "api",
+    "test",
+    "microservices",
+    "ecommerce"
+  ],
+  "author": "",
+  "license": "MIT"
+} 

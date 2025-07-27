@@ -11,7 +11,24 @@
         <p class="cart-summary">{{ cartItemCount }} item(s) in your cart</p>
       </div>
 
-      <div class="cart-content" *ngIf="cartItems.length > 0; else emptyCart">
+      <!-- Loading State -->
+      <div class="loading-spinner" *ngIf="loading">
+        <div class="spinner"></div>
+        <p>Loading cart...</p>
+      </div>
+
+      <!-- Error State -->
+      <div class="error-state" *ngIf="error && !loading">
+        <div class="error-icon">⚠️</div>
+        <h3>Oops! Something went wrong</h3>
+        <p>{{ error }}</p>
+        <button class="retry-btn" (click)="retryLoad()">
+          Try Again
+        </button>
+      </div>
+
+      <!-- Cart Content -->
+      <div class="cart-content" *ngIf="!loading && !error && cartItems.length > 0; else emptyCart">
         <div class="cart-items">
           <div class="cart-item" *ngFor="let item of cartItems">
             <div class="item-image">
@@ -87,7 +104,7 @@
       </div>
 
       <ng-template #emptyCart>
-        <div class="empty-cart">
+        <div class="empty-cart" *ngIf="!loading && !error">
           <div class="empty-cart-icon">🛒</div>
           <h2>Your cart is empty</h2>
           <p>Looks like you haven't added any items to your cart yet.</p>

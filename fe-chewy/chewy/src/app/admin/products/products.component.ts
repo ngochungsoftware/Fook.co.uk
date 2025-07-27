@@ -17,10 +17,12 @@ export class AdminProductsComponent implements OnInit {
   selectedProduct: Product | null = null;
   isEditing = false;
   isAdding = false;
+  isSubmitting = false;
   
   searchQuery = '';
   selectedCategory = '';
   categories: string[] = [];
+  selectedFiles: File[] = [];
 
   newProduct: Product = {
     id: 0,
@@ -72,39 +74,142 @@ export class AdminProductsComponent implements OnInit {
     this.isEditing = false;
     this.selectedProduct = null;
     this.resetNewProduct();
+    this.selectedFiles = [];
   }
 
   editProduct(product: Product): void {
     this.selectedProduct = { ...product };
     this.isEditing = true;
     this.isAdding = false;
+    this.selectedFiles = [];
+  }
+
+  onFileSelected(event: any): void {
+    const files = event.target.files;
+    if (files) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (this.validateFile(file)) {
+          this.selectedFiles.push(file);
+        }
+      }
+    }
+  }
+
+  validateFile(file: File): boolean {
+    // Check file type
+    if (!file.type.startsWith('image/')) {
+      alert('Please select only image files.');
+      return false;
+    }
+    
+    // Check file size (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File size must be less than 5MB.');
+      return false;
+    }
+    
+    return true;
+  }
+
+  getImagePreview(file: File): string {
+    return URL.createObjectURL(file);
+  }
+
+  removeImage(index: number): void {
+    this.selectedFiles.splice(index, 1);
   }
 
   saveProduct(): void {
     if (this.isAdding) {
-      // Add new product
-      const newId = Math.max(...this.products.map(p => p.id)) + 1;
-      this.newProduct.id = newId;
-      this.products.push({ ...this.newProduct });
-      this.productService.addProduct(this.newProduct);
+      this.addNewProduct();
     } else if (this.isEditing && this.selectedProduct) {
-      // Update existing product
-      const index = this.products.findIndex(p => p.id === this.selectedProduct!.id);
-      if (index !== -1) {
-        this.products[index] = { ...this.selectedProduct };
-        this.productService.updateProduct(this.selectedProduct);
-      }
+      this.updateExistingProduct();
     }
+  }
+
+  private addNewProduct(): void {
+    this.isSubmitting = true;
     
-    this.cancelEdit();
-    this.loadProducts();
+    // Validate required fields
+    if (!this.newProduct.name || !this.newProduct.description || 
+        this.newProduct.price <= 0 || this.newProduct.stock < 0) {
+      alert('Please fill in all required fields correctly.');
+      this.isSubmitting = false;
+      return;
+    }
+
+    // Validate images
+    if (this.selectedFiles.length === 0) {
+      alert('Please select at least one product image.');
+      this.isSubmitting = false;
+      return;
+    }
+
+    this.productService.addProduct(this.newProduct, this.selectedFiles).subscribe({
+      next: (response) => {
+        console.log('Product added successfully:', response);
+        alert('Product added successfully!');
+        this.cancelEdit();
+        this.loadProducts();
+        this.isSubmitting = false;
+      },
+      error: (error) => {
+        console.error('Error adding product:', error);
+        alert('Error adding product. Please try again.');
+        this.isSubmitting = false;
+      }
+    });
+  }
+
+  private updateExistingProduct(): void {
+    this.isSubmitting = true;
+    
+    if (!this.selectedProduct) {
+      this.isSubmitting = false;
+      return;
+    }
+
+    // Validate required fields
+    if (!this.selectedProduct.name || !this.selectedProduct.description || 
+        this.selectedProduct.price <= 0 || this.selectedProduct.stock < 0) {
+      alert('Please fill in all required fields correctly.');
+      this.isSubmitting = false;
+      return;
+    }
+
+    const productId = this.selectedProduct.id.toString();
+    this.productService.updateProduct(productId, this.selectedProduct, this.selectedFiles).subscribe({
+      next: (response) => {
+        console.log('Product updated successfully:', response);
+        alert('Product updated successfully!');
+        this.cancelEdit();
+        this.loadProducts();
+        this.isSubmitting = false;
+      },
+      error: (error) => {
+        console.error('Error updating product:', error);
+        alert('Error updating product. Please try again.');
+        this.isSubmitting = false;
+      }
+    });
   }
 
   deleteProduct(product: Product): void {
     if (confirm(`Are you sure you want to delete "${product.name}"?`)) {
-      this.products = this.products.filter(p => p.id !== product.id);
-      this.productService.deleteProduct(product.id);
-      this.searchProducts();
+      const productId = product.id.toString();
+      this.productService.deleteProduct(productId).subscribe({
+        next: (response) => {
+          console.log('Product deleted successfully:', response);
+          alert('Product deleted successfully!');
+          this.products = this.products.filter(p => p.id !== product.id);
+          this.searchProducts();
+        },
+        error: (error) => {
+          console.error('Error deleting product:', error);
+          alert('Error deleting product. Please try again.');
+        }
+      });
     }
   }
 
@@ -113,6 +218,8 @@ export class AdminProductsComponent implements OnInit {
     this.isEditing = false;
     this.selectedProduct = null;
     this.resetNewProduct();
+    this.selectedFiles = [];
+    this.isSubmitting = false;
   }
 
   resetNewProduct(): void {

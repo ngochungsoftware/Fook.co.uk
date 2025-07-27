@@ -21,6 +21,7 @@ export class ProductsComponent implements OnInit {
   selectedCategory: string = '';
   searchQuery: string = '';
   loading: boolean = true;
+  error: string | null = null;
 
   constructor(
     private productService: ProductService,
@@ -30,14 +31,32 @@ export class ProductsComponent implements OnInit {
   ngOnInit(): void {
     this.loadProducts();
     this.loadCategories();
+    
+    // Subscribe to loading and error states
+    this.productService.getLoadingState().subscribe(loading => {
+      this.loading = loading;
+    });
+
+    this.productService.getErrorState().subscribe(error => {
+      this.error = error;
+    });
   }
 
   loadProducts(): void {
     this.loading = true;
-    this.productService.getAllProducts().subscribe(products => {
-      this.products = products;
-      this.filteredProducts = products;
-      this.loading = false;
+    this.error = null;
+    
+    this.productService.getAllProducts().subscribe({
+      next: (products) => {
+        this.products = products;
+        this.filteredProducts = products;
+        this.loading = false;
+      },
+      error: (error) => {
+        this.error = 'Failed to load products. Please try again later.';
+        this.loading = false;
+        console.error('Error loading products:', error);
+      }
     });
   }
 
@@ -91,5 +110,9 @@ export class ProductsComponent implements OnInit {
 
   onAddToWishlist(product: Product): void {
     console.log('Product added to wishlist:', product);
+  }
+
+  retryLoad(): void {
+    this.loadProducts();
   }
 } 

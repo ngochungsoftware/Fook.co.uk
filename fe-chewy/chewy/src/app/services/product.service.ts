@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
-import { Observable, of, BehaviorSubject } from 'rxjs';
+import { Observable, of, BehaviorSubject, map, catchError } from 'rxjs';
+import { ApiService } from './api.service';
+import { ProductResponse, ProductPageResponse } from '../models/api.interface';
 
 export interface Product {
   id: number;
@@ -17,122 +19,172 @@ export interface Product {
   providedIn: 'root'
 })
 export class ProductService {
-  private products: Product[] = [
-    {
-      id: 1,
-      name: 'Chocolate Cake',
-      price: 25.99,
-      image: 'assets/images/pexels-janetrangdoan-1099680.jpg',
-      description: 'Delicious chocolate cake with rich frosting',
-      category: 'Cakes',
-      stock: 15,
-      rating: 4.5,
-      reviews: 128
-    },
-    {
-      id: 2,
-      name: 'Birthday Cake',
-      price: 35.99,
-      image: 'assets/images/pexels-janetrangdoan-1128678.jpg',
-      description: 'Colorful birthday cake perfect for celebrations',
-      category: 'Cakes',
-      stock: 8,
-      rating: 4.8,
-      reviews: 95
-    },
-    {
-      id: 3,
-      name: 'Wedding Cake',
-      price: 120.00,
-      image: 'assets/images/pexels-vanmalidate-769289.jpg',
-      description: 'Elegant wedding cake with beautiful decorations',
-      category: 'Cakes',
-      stock: 3,
-      rating: 5.0,
-      reviews: 42
-    },
-    {
-      id: 4,
-      name: 'Cupcake Set',
-      price: 18.99,
-      image: 'assets/images/pexels-robinstickel-70497.jpg',
-      description: 'Set of 6 delicious cupcakes with various flavors',
-      category: 'Cupcakes',
-      stock: 25,
-      rating: 4.3,
-      reviews: 67
-    },
-    {
-      id: 5,
-      name: 'Cheesecake',
-      price: 28.99,
-      image: 'assets/images/pexels-janetrangdoan-1092730.jpg',
-      description: 'Creamy cheesecake with berry topping',
-      category: 'Cakes',
-      stock: 12,
-      rating: 4.6,
-      reviews: 89
-    },
-    {
-      id: 6,
-      name: 'Donut Box',
-      price: 15.99,
-      image: 'assets/images/pexels-rajesh-tp-749235-1603901.jpg',
-      description: 'Box of 12 fresh donuts with various glazes',
-      category: 'Donuts',
-      stock: 30,
-      rating: 4.2,
-      reviews: 156
-    }
-  ];
+  private productsSubject = new BehaviorSubject<Product[]>([]);
+  private loadingSubject = new BehaviorSubject<boolean>(false);
+  private errorSubject = new BehaviorSubject<string | null>(null);
 
-  private productsSubject = new BehaviorSubject<Product[]>(this.products);
+  constructor(private apiService: ApiService) { }
 
-  constructor() { }
+  private mapApiProductToProduct(apiProduct: ProductResponse): Product {
+    return {
+      id: parseInt(apiProduct.id) || 0,
+      name: apiProduct.name,
+      price: apiProduct.price,
+      image: apiProduct.imageUrls && apiProduct.imageUrls.length > 0 ? apiProduct.imageUrls[0] : 'assets/images/default-product.jpg',
+      description: apiProduct.description,
+      category: 'General', // Backend doesn't have category, using default
+      stock: apiProduct.quantity,
+      rating: 4.5, // Default rating since backend doesn't have this
+      reviews: 0 // Default reviews since backend doesn't have this
+    };
+  }
+
+  private mapProductToApiRequest(product: Product): any {
+    return {
+      name: product.name,
+      description: product.description,
+      price: product.price,
+      quantity: product.stock
+    };
+  }
 
   getAllProducts(): Observable<Product[]> {
-    return this.productsSubject.asObservable();
+    this.loadingSubject.next(true);
+    this.errorSubject.next(null);
+
+    return this.apiService.get<ProductResponse[]>('/api/product').pipe(
+      map(apiProducts => {
+        const products = apiProducts.map(apiProduct => this.mapApiProductToProduct(apiProduct));
+        this.productsSubject.next(products);
+        this.loadingSubject.next(false);
+        return products;
+      }),
+      catchError(error => {
+        this.errorSubject.next(error.message);
+        this.loadingSubject.next(false);
+        console.error('Error fetching products:', error);
+        // Return empty array on error
+        return of([]);
+      })
+    );
+  }
+
+  getProductsPaginated(page: number = 0, size: number = 10): Observable<ProductPageResponse> {
+    const params = new URLSearchParams();
+    params.set('page', page.toString());
+    params.set('size', size.toString());
+
+    return this.apiService.get<ProductPageResponse>(`/api/product/page?${params.toString()}`);
   }
 
   getProductById(id: number): Observable<Product | undefined> {
-    const product = this.products.find(p => p.id === id);
-    return of(product);
+    return this.apiService.get<ProductResponse>(`/api/product/${id}`).pipe(
+      map(apiProduct => this.mapApiProductToProduct(apiProduct)),
+      catchError(error => {
+        console.error('Error fetching product by ID:', error);
+        return of(undefined);
+      })
+    );
+  }
+
+  getProductBySkuCode(skuCode: string): Observable<Product | undefined> {
+    return this.apiService.get<ProductResponse>(`/api/product/sku/${skuCode}`).pipe(
+      map(apiProduct => this.mapApiProductToProduct(apiProduct)),
+      catchError(error => {
+        console.error('Error fetching product by SKU:', error);
+        return of(undefined);
+      })
+    );
   }
 
   getProductsByCategory(category: string): Observable<Product[]> {
-    const filteredProducts = this.products.filter(p => p.category === category);
-    return of(filteredProducts);
+    // Since backend doesn't support category filtering, we'll filter client-side
+    return this.getAllProducts().pipe(
+      map(products => products.filter(p => p.category === category))
+    );
   }
 
   getCategories(): Observable<string[]> {
-    const categories = [...new Set(this.products.map(p => p.category))];
-    return of(categories);
+    // Since backend doesn't have categories, return default categories
+    return of(['Cakes', 'Cupcakes', 'Donuts', 'General']);
   }
 
   searchProducts(query: string): Observable<Product[]> {
-    const filteredProducts = this.products.filter(p => 
-      p.name.toLowerCase().includes(query.toLowerCase()) ||
-      p.description.toLowerCase().includes(query.toLowerCase())
+    // Since backend doesn't support search, we'll search client-side
+    return this.getAllProducts().pipe(
+      map(products => products.filter(p =>
+        p.name.toLowerCase().includes(query.toLowerCase()) ||
+        p.description.toLowerCase().includes(query.toLowerCase())
+      ))
     );
-    return of(filteredProducts);
   }
 
   // Admin CRUD methods
-  addProduct(product: Product): void {
-    this.products.push(product);
-    this.productsSubject.next([...this.products]);
-  }
+  addProduct(product: Product, images?: File[]): Observable<any> {
+    const formData = new FormData();
+    formData.append('name', product.name);
+    formData.append('description', product.description);
+    formData.append('price', product.price.toString());
+    formData.append('quantity', product.stock.toString());
 
-  updateProduct(updatedProduct: Product): void {
-    const index = this.products.findIndex(p => p.id === updatedProduct.id);
-    if (index !== -1) {
-      this.products[index] = updatedProduct;
-      this.productsSubject.next([...this.products]);
+    if (images) {
+      images.forEach(image => {
+        formData.append('images', image);
+      });
     }
+
+    return this.apiService.postFormData<any>('/api/product', formData).pipe(
+      map(response => {
+        // Refresh products list after adding
+        this.getAllProducts().subscribe();
+        return response;
+      })
+    );
   }
 
-  deleteProduct(id: number): void {
-    this.products = this.products.filter(p => p.id !== id);
-    this.productsSubject.next([...this.products]);
+  updateProduct(id: string, product: Product, images?: File[]): Observable<any> {
+    const formData = new FormData();
+    formData.append('name', product.name);
+    formData.append('description', product.description);
+    formData.append('price', product.price.toString());
+    formData.append('quantity', product.stock.toString());
+
+    if (images) {
+      images.forEach(image => {
+        formData.append('images', image);
+      });
+    }
+
+    return this.apiService.putFormData<any>(`/api/product/${id}`, formData).pipe(
+      map(response => {
+        // Refresh products list after updating
+        this.getAllProducts().subscribe();
+        return response;
+      })
+    );
   }
-} 
+
+  deleteProduct(id: string): Observable<any> {
+    return this.apiService.delete<any>(`/api/product/${id}`).pipe(
+      map(response => {
+        // Refresh products list after deleting
+        this.getAllProducts().subscribe();
+        return response;
+      })
+    );
+  }
+
+  // Observable getters for loading and error states
+  getLoadingState(): Observable<boolean> {
+    return this.loadingSubject.asObservable();
+  }
+
+  getErrorState(): Observable<string | null> {
+    return this.errorSubject.asObservable();
+  }
+
+  // Get current products from subject
+  getCurrentProducts(): Product[] {
+    return this.productsSubject.value;
+  }
+}

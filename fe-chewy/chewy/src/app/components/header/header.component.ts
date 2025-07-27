@@ -15,6 +15,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
   cartCount: number = 0;
   cartTotal: number = 0;
   private cartSubscription: Subscription | undefined;
+  private cartCountSubscription: Subscription | undefined;
+  private cartTotalSubscription: Subscription | undefined;
 
   constructor(
     private cartService: CartService,
@@ -22,15 +24,31 @@ export class HeaderComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    // Subscribe to cart items
     this.cartSubscription = this.cartService.getCartItems().subscribe(items => {
-      this.cartCount = this.cartService.getCartItemCount();
-      this.cartTotal = this.cartService.getCartTotal();
+      // Cart items updated
+    });
+
+    // Subscribe to cart count
+    this.cartCountSubscription = this.cartService.getCartItemCount().subscribe(count => {
+      this.cartCount = count;
+    });
+
+    // Subscribe to cart total
+    this.cartTotalSubscription = this.cartService.getCartTotal().subscribe(total => {
+      this.cartTotal = total;
     });
   }
 
   ngOnDestroy(): void {
     if (this.cartSubscription) {
       this.cartSubscription.unsubscribe();
+    }
+    if (this.cartCountSubscription) {
+      this.cartCountSubscription.unsubscribe();
+    }
+    if (this.cartTotalSubscription) {
+      this.cartTotalSubscription.unsubscribe();
     }
   }
 

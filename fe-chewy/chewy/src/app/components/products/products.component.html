@@ -39,12 +39,24 @@
       </div>
 
       <div class="products-content">
+        <!-- Loading State -->
         <div class="loading-spinner" *ngIf="loading">
           <div class="spinner"></div>
           <p>Loading products...</p>
         </div>
 
-        <div class="products-grid" *ngIf="!loading">
+        <!-- Error State -->
+        <div class="error-state" *ngIf="error && !loading">
+          <div class="error-icon">⚠️</div>
+          <h3>Oops! Something went wrong</h3>
+          <p>{{ error }}</p>
+          <button class="retry-btn" (click)="retryLoad()">
+            Try Again
+          </button>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="products-grid" *ngIf="!loading && !error">
           <div class="no-products" *ngIf="filteredProducts.length === 0">
             <div class="no-products-icon">🔍</div>
             <h3>No products found</h3>
@@ -62,7 +74,7 @@
           </app-product>
         </div>
 
-        <div class="products-summary" *ngIf="!loading && filteredProducts.length > 0">
+        <div class="products-summary" *ngIf="!loading && !error && filteredProducts.length > 0">
           <p>Showing {{ filteredProducts.length }} of {{ products.length }} products</p>
         </div>
       </div>

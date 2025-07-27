@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, combineLatest } from 'rxjs';
 import { CartService, CartItem } from '../../services/cart.service';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
@@ -18,7 +18,9 @@ export class CartComponent implements OnInit, OnDestroy {
   cartItems: CartItem[] = [];
   cartTotal: number = 0;
   cartItemCount: number = 0;
-  private cartSubscription: Subscription | undefined;
+  loading: boolean = false;
+  error: string | null = null;
+  private subscriptions: Subscription[] = [];
 
   constructor(
     private cartService: CartService,
@@ -26,17 +28,44 @@ export class CartComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.cartSubscription = this.cartService.getCartItems().subscribe(items => {
-      this.cartItems = items;
-      this.cartTotal = this.cartService.getCartTotal();
-      this.cartItemCount = this.cartService.getCartItemCount();
-    });
+    // Subscribe to cart items
+    this.subscriptions.push(
+      this.cartService.getCartItems().subscribe(items => {
+        this.cartItems = items;
+      })
+    );
+
+    // Subscribe to cart total
+    this.subscriptions.push(
+      this.cartService.getCartTotal().subscribe(total => {
+        this.cartTotal = total;
+      })
+    );
+
+    // Subscribe to cart item count
+    this.subscriptions.push(
+      this.cartService.getCartItemCount().subscribe(count => {
+        this.cartItemCount = count;
+      })
+    );
+
+    // Subscribe to loading state
+    this.subscriptions.push(
+      this.cartService.getLoadingState().subscribe(loading => {
+        this.loading = loading;
+      })
+    );
+
+    // Subscribe to error state
+    this.subscriptions.push(
+      this.cartService.getErrorState().subscribe(error => {
+        this.error = error;
+      })
+    );
   }
 
   ngOnDestroy(): void {
-    if (this.cartSubscription) {
-      this.cartSubscription.unsubscribe();
-    }
+    this.subscriptions.forEach(sub => sub.unsubscribe());
   }
 
   updateQuantity(productId: number, quantity: number): void {
@@ -63,5 +92,10 @@ export class CartComponent implements OnInit, OnDestroy {
 
   getItemTotal(item: CartItem): number {
     return item.price * item.quantity;
+  }
+
+  retryLoad(): void {
+    // Refresh cart data
+    this.cartService.getCartItems().subscribe();
   }
 } 
