@@ -1,0 +1,16 @@
+<!-- News Section -->
+<section class="news-section">
+  <div class="container">
+    <div class="section-header">
+      <h3>Bản tin</h3>
+      <h4>Chewy Junior</h4>
+    </div>
+    
+    <div class="news-grid">
+      <app-news 
+        *ngFor="let news of newsItems"
+        [news]="news">
+      </app-news>
+    </div>
+  </div>
+</section> 

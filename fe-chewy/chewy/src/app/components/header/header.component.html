@@ -1,0 +1,33 @@
+<!-- Header -->
+<header class="header">
+  <div class="header-flex">
+    <!-- Logo -->
+    <div class="logo">
+      <a (click)="goToHome()" style="cursor: pointer;">
+        <img src="assets/images/food-logo.png" alt="Chewy Junior" class="logo-img" />
+      </a>
+    </div>
+    <!-- Navigation -->
+    <nav class="main-nav">
+      <ul class="nav-menu">
+        <li><a (click)="goToHome()" class="nav-link" style="cursor: pointer;">Trang chủ</a></li>
+        <li><a (click)="goToProducts()" class="nav-link" style="cursor: pointer;">Sản phẩm</a></li>
+        <li><a href="#" class="nav-link">Cửa hàng</a></li>
+        <li><a href="#" class="nav-link">Tin tức & Ưu đãi</a></li>
+        <li><a href="#" class="nav-link">Tuyển dụng</a></li>
+        <li><a href="#" class="nav-link">Liên hệ</a></li>
+      </ul>
+    </nav>
+    <!-- Actions -->
+    <div class="header-actions">
+      <a href="#" class="login-link">
+        <i class="fas fa-user"></i>
+        Đăng nhập / Đăng ký
+      </a>
+      <div class="cart-info" (click)="goToCart()" style="cursor: pointer;">
+        <i class="fas fa-shopping-cart cart-icon"></i>
+        <span class="cart-count">{{ cartCount }} sản phẩm - ${{ cartTotal.toFixed(2) }}</span>
+      </div>
+    </div>
+  </div>
+</header>
