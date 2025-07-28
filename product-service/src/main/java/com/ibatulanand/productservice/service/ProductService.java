@@ -10,218 +10,357 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.reactive.function.client.WebClient;
 
-import java.util.HashMap;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@Transactional
 public class ProductService {
 
     private final ProductRepository productRepository;
-    private final SkuCodeGenerator skuCodeGenerator;
-    private final WebClient.Builder webClientBuilder;
+    private final MongoTemplate mongoTemplate;
 
-    //  CREATE PRODUCT + INVENTORY
-    @Transactional
+    // =================== CREATE PRODUCT ===================
     public String createProduct(ProductRequest productRequest) {
-        // Validation
-        if (productRequest.getQuantity() == null || productRequest.getQuantity() < 0) {
-            throw new IllegalArgumentException("Quantity must be non-negative");
-        }
+        try {
+            // Generate unique SKU
+            String skuCode = generateSkuCode(productRequest.getName());
+            
+            // Validate unique name
+            if (productRepository.existsByName(productRequest.getName())) {
+                throw new RuntimeException("Product with name '" + productRequest.getName() + "' already exists");
+            }
 
-        // Check duplicate name
-        if (productRepository.findByName(productRequest.getName()).isPresent()) {
-            throw new IllegalArgumentException("Product already exists: " + productRequest.getName());
-        }
-        
-        // Generate SKU
-        String skuCode = skuCodeGenerator.generateSkuCode(productRequest.getName());
-        
-        // Save product
-        Product product = Product.builder()
-                .name(productRequest.getName())
-                .description(productRequest.getDescription())
-                .price(productRequest.getPrice())
-                .imageUrls(productRequest.getImageUrls())
-                .skuCode(skuCode)
-                .build();
+            Product product = Product.builder()
+                    .name(productRequest.getName())
+                    .description(productRequest.getDescription())
+                    .price(productRequest.getPrice())
+                    .quantity(productRequest.getQuantity())
+                    .skuCode(skuCode)
+                    .imageUrls(productRequest.getImageUrls() != null ? productRequest.getImageUrls() : List.of())
+                    .createdAt(LocalDateTime.now())
+                    .updatedAt(LocalDateTime.now())
+                    .active(true)
+                    .build();
 
-        productRepository.save(product);
-        
-        // Create inventory
-        createInventoryEntry(skuCode, productRequest.getQuantity());
-        
-        log.info(" Created product: {} with SKU: {}", product.getName(), skuCode);
-        return skuCode;
+            Product savedProduct = productRepository.save(product);
+            log.info("Product created successfully: {} with SKU: {}", savedProduct.getName(), skuCode);
+
+            return skuCode;
+
+        } catch (Exception e) {
+            log.error("Failed to create product: {}", productRequest.getName(), e);
+            throw new RuntimeException("Failed to create product: " + e.getMessage(), e);
+        }
     }
 
-    //  UPDATE PRODUCT + QUANTITY
-    @Transactional
-    public void updateProduct(String id, ProductRequest request) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + id));
-        
-        // Check duplicate name (if changed)
-        if (!product.getName().equals(request.getName()) && 
-            productRepository.findByName(request.getName()).isPresent()) {
-            throw new IllegalArgumentException("Product with name '" + request.getName() + "' already exists");
+    // =================== UPDATE PRODUCT ===================
+    public void updateProduct(String id, ProductRequest productRequest) {
+        try {
+            Product existingProduct = productRepository.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
+
+            // Check if name is being changed and if new name already exists
+            if (!existingProduct.getName().equals(productRequest.getName()) &&
+                productRepository.existsByName(productRequest.getName())) {
+                throw new RuntimeException("Product with name '" + productRequest.getName() + "' already exists");
+            }
+
+            // Update fields
+            existingProduct.setName(productRequest.getName());
+            existingProduct.setDescription(productRequest.getDescription());
+            existingProduct.setPrice(productRequest.getPrice());
+            
+            if (productRequest.getQuantity() != null) {
+                existingProduct.setQuantity(productRequest.getQuantity());
+            }
+            
+            // Update images if provided
+            if (productRequest.getImageUrls() != null && !productRequest.getImageUrls().isEmpty()) {
+                existingProduct.setImageUrls(productRequest.getImageUrls());
+            }
+            
+            existingProduct.setUpdatedAt(LocalDateTime.now());
+
+            Product updatedProduct = productRepository.save(existingProduct);
+            log.info("Product updated successfully: {}", updatedProduct.getName());
+
+        } catch (Exception e) {
+            log.error("Failed to update product with id: {}", id, e);
+            throw new RuntimeException("Failed to update product: " + e.getMessage(), e);
         }
-        
-        // Update product info (keep same SKU)
-        product.setName(request.getName());
-        product.setDescription(request.getDescription());
-        product.setPrice(request.getPrice());
-        
-        // Update images if provided
-        if (request.getImageUrls() != null && !request.getImageUrls().isEmpty()) {
-            product.setImageUrls(request.getImageUrls());
-        }
-        
-        productRepository.save(product);
-        
-        // ALSO UPDATE QUANTITY if provided
-        if (request.getQuantity() != null) {
-            updateInventoryQuantity(product.getSkuCode(), request.getQuantity());
-        }
-        
-        log.info("Updated product: {} with SKU: {}", product.getName(), product.getSkuCode());
     }
 
-    //  GET ALL PRODUCTS (no pagination)
-    @Transactional(readOnly = true)
+    // =================== GET ALL PRODUCTS ===================
     public List<ProductResponse> getAllProducts() {
-        return productRepository.findAll()
-                .stream()
-                .map(this::mapToProductResponse)
-                .collect(Collectors.toList());
+        try {
+            List<Product> products = productRepository.findByActiveTrue();
+            log.info("Retrieved {} active products", products.size());
+            
+            return products.stream()
+                    .map(this::mapToProductResponse)
+                    .toList();
+
+        } catch (Exception e) {
+            log.error("Failed to get all products", e);
+            throw new RuntimeException("Failed to retrieve products", e);
+        }
     }
 
-    //  GET ALL PRODUCTS WITH PAGINATION
-    @Transactional(readOnly = true)
-    public Page<ProductResponse> getAllProducts(int page, int size) {
-        // Create pageable with sorting by name
-        Pageable pageable = PageRequest.of(page, size, Sort.by("name").ascending());
-        
-        Page<Product> productPage = productRepository.findAll(pageable);
-        
-        return productPage.map(this::mapToProductResponse);
+    // =================== GET PRODUCTS WITH PAGINATION ===================
+    public Page<ProductResponse> getAllProducts(int page, int size, String sortBy, String sortDir) {
+        try {
+            Sort sort = sortDir.equalsIgnoreCase("desc") 
+                ? Sort.by(sortBy).descending() 
+                : Sort.by(sortBy).ascending();
+                
+            Pageable pageable = PageRequest.of(page, size, sort);
+            Page<Product> productPage = productRepository.findByActiveTrue(pageable);
+            
+            log.info("Retrieved {} products from page {} of {}", 
+                productPage.getContent().size(), page, productPage.getTotalPages());
+
+            return productPage.map(this::mapToProductResponse);
+
+        } catch (Exception e) {
+            log.error("Failed to get paginated products", e);
+            throw new RuntimeException("Failed to retrieve paginated products", e);
+        }
     }
 
-    //  GET PRODUCT BY ID
-    @Transactional(readOnly = true)
+    // =================== GET PRODUCT BY ID ===================
     public ProductResponse getProductById(String id) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
-        return mapToProductResponse(product);
+        try {
+            Product product = productRepository.findByIdAndActiveTrue(id)
+                    .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
+
+            log.info("Retrieved product by id: {}", id);
+            return mapToProductResponse(product);
+
+        } catch (Exception e) {
+            log.error("Failed to get product by id: {}", id, e);
+            throw new RuntimeException("Product not found with id: " + id, e);
+        }
     }
 
-    //  GET PRODUCT BY NAME
-    @Transactional(readOnly = true)
+    // =================== GET PRODUCT BY NAME ===================
     public ProductResponse getProductByName(String name) {
-        Product product = productRepository.findByName(name)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
-        return mapToProductResponse(product);
+        try {
+            Product product = productRepository.findByNameAndActiveTrue(name)
+                    .orElseThrow(() -> new RuntimeException("Product not found with name: " + name));
+
+            log.info("Retrieved product by name: {}", name);
+            return mapToProductResponse(product);
+
+        } catch (Exception e) {
+            log.error("Failed to get product by name: {}", name, e);
+            throw new RuntimeException("Product not found with name: " + name, e);
+        }
     }
 
-    //GET PRODUCT BY SKU CODE
-    @Transactional(readOnly = true)
+    // =================== GET PRODUCT BY SKU ===================
     public ProductResponse getProductBySkuCode(String skuCode) {
-        Product product = productRepository.findBySkuCode(skuCode)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found with SKU: " + skuCode));
-        return mapToProductResponse(product);
+        try {
+            Product product = productRepository.findBySkuCodeAndActiveTrue(skuCode)
+                    .orElseThrow(() -> new RuntimeException("Product not found with SKU: " + skuCode));
+
+            log.info("Retrieved product by SKU: {}", skuCode);
+            return mapToProductResponse(product);
+
+        } catch (Exception e) {
+            log.error("Failed to get product by SKU: {}", skuCode, e);
+            throw new RuntimeException("Product not found with SKU: " + skuCode, e);
+        }
     }
 
-    //  DELETE PRODUCT + INVENTORY
-    @Transactional
+    // =================== SEARCH PRODUCTS ===================
+    public Page<ProductResponse> searchProducts(String name, String description, 
+            BigDecimal minPrice, BigDecimal maxPrice, int page, int size) {
+        try {
+            Query query = new Query();
+            Criteria criteria = Criteria.where("active").is(true);
+
+            // Add search criteria
+            if (name != null && !name.trim().isEmpty()) {
+                criteria.and("name").regex(Pattern.compile(name, Pattern.CASE_INSENSITIVE));
+            }
+
+            if (description != null && !description.trim().isEmpty()) {
+                criteria.and("description").regex(Pattern.compile(description, Pattern.CASE_INSENSITIVE));
+            }
+
+            if (minPrice != null && maxPrice != null) {
+                criteria.and("price").gte(minPrice).lte(maxPrice);
+            } else if (minPrice != null) {
+                criteria.and("price").gte(minPrice);
+            } else if (maxPrice != null) {
+                criteria.and("price").lte(maxPrice);
+            }
+
+            query.addCriteria(criteria);
+
+            // Get total count
+            long totalElements = mongoTemplate.count(query, Product.class);
+
+            // Add pagination
+            Pageable pageable = PageRequest.of(page, size, Sort.by("name").ascending());
+            query.with(pageable);
+
+            List<Product> products = mongoTemplate.find(query, Product.class);
+            List<ProductResponse> productResponses = products.stream()
+                    .map(this::mapToProductResponse)
+                    .toList();
+
+            log.info("Search found {} products with criteria: name={}, description={}, minPrice={}, maxPrice={}", 
+                totalElements, name, description, minPrice, maxPrice);
+
+            return new org.springframework.data.domain.PageImpl<>(
+                productResponses, pageable, totalElements);
+
+        } catch (Exception e) {
+            log.error("Failed to search products", e);
+            throw new RuntimeException("Failed to search products", e);
+        }
+    }
+
+    // =================== DELETE PRODUCT ===================
     public String deleteProduct(String id) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+        try {
+            Product product = productRepository.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
+
+            String skuCode = product.getSkuCode();
+
+            // Soft delete - set active to false
+            product.setActive(false);
+            product.setUpdatedAt(LocalDateTime.now());
+            productRepository.save(product);
+
+            log.info("Product soft deleted successfully: {} with SKU: {}", product.getName(), skuCode);
+
+            return skuCode;
+
+        } catch (Exception e) {
+            log.error("Failed to delete product with id: {}", id, e);
+            throw new RuntimeException("Failed to delete product: " + e.getMessage(), e);
+        }
+    }
+
+    // =================== UPDATE QUANTITY ===================
+    public void updateQuantity(String skuCode, Integer newQuantity) {
+        try {
+            Product product = productRepository.findBySkuCodeAndActiveTrue(skuCode)
+                    .orElseThrow(() -> new RuntimeException("Product not found with SKU: " + skuCode));
+
+            Integer oldQuantity = product.getQuantity();
+            product.setQuantity(newQuantity);
+            product.setUpdatedAt(LocalDateTime.now());
+            
+            productRepository.save(product);
+
+            log.info("Product quantity updated: SKU={}, old={}, new={}", skuCode, oldQuantity, newQuantity);
+
+
+        } catch (Exception e) {
+            log.error("Failed to update quantity for SKU: {}", skuCode, e);
+            throw new RuntimeException("Failed to update quantity: " + e.getMessage(), e);
+        }
+    }
+
+    // =================== CHECK STOCK AVAILABILITY ===================
+    public boolean isStockAvailable(String skuCode, Integer requestedQuantity) {
+        try {
+            Product product = productRepository.findBySkuCodeAndActiveTrue(skuCode)
+                    .orElseThrow(() -> new RuntimeException("Product not found with SKU: " + skuCode));
+
+            return product.getQuantity() >= requestedQuantity;
+
+        } catch (Exception e) {
+            log.error("Failed to check stock for SKU: {}", skuCode, e);
+            return false;
+        }
+    }
+
+    // =================== GET LOW STOCK PRODUCTS ===================
+    public List<ProductResponse> getLowStockProducts(Integer threshold) {
+        try {
+            List<Product> lowStockProducts = productRepository.findByActiveTrueAndQuantityLessThan(threshold);
+            
+            log.info("Found {} products with stock below {}", lowStockProducts.size(), threshold);
+            
+            return lowStockProducts.stream()
+                    .map(this::mapToProductResponse)
+                    .toList();
+
+        } catch (Exception e) {
+            log.error("Failed to get low stock products", e);
+            throw new RuntimeException("Failed to get low stock products", e);
+        }
+    }
+
+    // =================== PRIVATE HELPER METHODS ===================
+    private String generateSkuCode(String productName) {
+        String prefix = productName.replaceAll("[^a-zA-Z0-9]", "")
+                .toUpperCase()
+                .substring(0, Math.min(3, productName.length()));
         
-        String skuCode = product.getSkuCode();
-        productRepository.deleteById(id);
-        deleteInventoryEntry(skuCode);
+        long timestamp = System.currentTimeMillis();
+        String randomPart = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
         
-        log.info(" Deleted product: {} with SKU: {}", product.getName(), skuCode);
-        return skuCode;
+        return String.format("%s-%d-%s", prefix, timestamp, randomPart);
     }
 
-    //  CREATE INVENTORY
-    private void createInventoryEntry(String skuCode, Integer quantity) {
-        try {
-            Map<String, Object> request = new HashMap<>();
-            request.put("skuCode", skuCode);
-            request.put("quantity", quantity);
-
-            webClientBuilder.build()
-                    .post()
-                    .uri("http://localhost/api/inventory/add")
-                    .header("Content-Type", "application/json")
-                    .bodyValue(request)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .block();
-
-            log.info("Created inventory for SKU: {}", skuCode);
-        } catch (Exception e) {
-            log.error("Failed to create inventory for SKU: {}", skuCode);
-            productRepository.findBySkuCode(skuCode).ifPresent(productRepository::delete);
-            throw new RuntimeException("Failed to create inventory");
-        }
-    }
-
-    //  DELETE INVENTORY
-    private void deleteInventoryEntry(String skuCode) {
-        try {
-            webClientBuilder.build()
-                    .delete()
-                    .uri("http://localhost/api/inventory/" + skuCode)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .block();
-
-            log.info(" Deleted inventory for SKU: {}", skuCode);
-        } catch (Exception e) {
-            log.error("Failed to delete inventory for SKU: {}", skuCode);
-        }
-    }
-
-    // UPDATE INVENTORY QUANTITY
-    private void updateInventoryQuantity(String skuCode, Integer quantity) {
-        try {
-            Map<String, Object> request = new HashMap<>();
-            request.put("quantity", quantity);
-
-            webClientBuilder.build()
-                    .put()
-                    .uri("http://localhost/api/inventory/update?skuCode=" + skuCode + "&quantity=" + quantity)
-                    .header("Content-Type", "application/json")
-                    .bodyValue(request)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .block();
-
-            log.info("Updated inventory quantity: {} for SKU: {}", quantity, skuCode);
-        } catch (Exception e) {
-            log.error("Failed to update inventory quantity for SKU: {}", skuCode);
-        }
-    }
-
-    //  MAPPER
     private ProductResponse mapToProductResponse(Product product) {
         return ProductResponse.builder()
                 .id(product.getId())
                 .name(product.getName())
                 .description(product.getDescription())
                 .price(product.getPrice())
-                .imageUrls(product.getImageUrls())
+                .quantity(product.getQuantity())
                 .skuCode(product.getSkuCode())
+                .imageUrls(product.getImageUrls())
+                .createdAt(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
+                .active(product.isActive())
                 .build();
+    }
+
+    // =================== EVENT CLASSES ===================
+    @lombok.Data
+    @lombok.Builder
+    @lombok.NoArgsConstructor
+    @lombok.AllArgsConstructor
+    public static class ProductEvent {
+        private String eventType;
+        private String productId;
+        private String skuCode;
+        private String name;
+        private BigDecimal price;
+        private Integer quantity;
+        private LocalDateTime timestamp;
+    }
+
+    @lombok.Data
+    @lombok.Builder
+    @lombok.NoArgsConstructor
+    @lombok.AllArgsConstructor
+    public static class QuantityUpdateEvent {
+        private String eventType;
+        private String productId;
+        private String skuCode;
+        private Integer oldQuantity;
+        private Integer newQuantity;
+        private LocalDateTime timestamp;
     }
 }

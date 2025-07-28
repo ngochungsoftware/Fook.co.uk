@@ -133,7 +133,7 @@ services:
     depends_on:
       mongodb-product:
         condition: service_healthy
-      kafka:
+      minio:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
@@ -142,8 +142,13 @@ services:
       MONGODB_PASSWORD: 123456
       MONGODB_PORT: 27017
       MONGODB_DATABASE: product-service
-      UPLOAD_DIR: /app/uploads
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # MinIO Configuration
+      MINIO_BUCKET_NAME: product-images
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin123
+      AWS_REGION: us-east-1
+      AWS_S3_ENDPOINT: http://minio:9000
     networks:
       - ecommerce-network-product
       - ecommerce-network
@@ -199,7 +204,7 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
 
-  # ==================== API GATEWAY ===================
+# ==================== API GATEWAY ===================
   api-gateway:
     image: nginx:alpine
     container_name: ecommerce-api-gateway
@@ -222,6 +227,43 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+  
+# ==================== MINIO CONFIGURATION ====================
+  minio:
+    image: minio/minio
+    container_name: ecommerce-minio
+    restart: always
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+    volumes:
+      - minio_data:/data
+    networks:
+      - ecommerce-network
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+  
+  mc:
+    image: minio/mc
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+        sleep 10;
+        mc alias set localminio http://minio:9000 minioadmin minioadmin123 &&
+        mc anonymous set download localminio/product-images;
+        exit 0;
+      "
+    networks:
+      - ecommerce-network
 
 # ==================== NETWORKS ====================
 networks:
@@ -252,4 +294,7 @@ volumes:
   nginx_logs:
     driver: local
     name: nginx_logs
+  minio_data:
+    driver: local
+    name: minio_data
 
