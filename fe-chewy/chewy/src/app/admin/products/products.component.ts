@@ -25,7 +25,7 @@ export class AdminProductsComponent implements OnInit {
   selectedFiles: File[] = [];
 
   newProduct: Product = {
-    id: 0,
+    id: '',
     name: '',
     price: 0,
     image: '',
@@ -224,7 +224,7 @@ export class AdminProductsComponent implements OnInit {
 
   resetNewProduct(): void {
     this.newProduct = {
-      id: 0,
+      id: '',
       name: '',
       price: 0,
       image: '',

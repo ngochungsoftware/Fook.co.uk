@@ -4,7 +4,7 @@ import { ApiService } from './api.service';
 import { CartItemData, CustomerInfoDto } from '../models/api.interface';
 
 export interface CartItem {
-  id: number;
+  id: string;
   name: string;
   price: number;
   image: string;
@@ -41,7 +41,7 @@ export class CartService {
   // Convert API CartItemData to frontend CartItem interface
   private mapApiCartItemToCartItem(skuCode: string, apiCartItem: CartItemData): CartItem {
     return {
-      id: parseInt(skuCode) || 0, // Using SKU code as ID for now
+      id: skuCode, // Using SKU code as ID for now
       name: apiCartItem.name,
       price: apiCartItem.price,
       image: 'assets/images/default-product.jpg', // Default image since API doesn't provide image
@@ -150,7 +150,7 @@ export class CartService {
   }
 
   // Update item quantity
-  updateQuantity(productId: number, quantity: number): void {
+  updateQuantity(productId: string, quantity: number): void {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 
@@ -198,7 +198,7 @@ export class CartService {
   }
 
   // Remove item from cart
-  removeFromCart(productId: number): void {
+  removeFromCart(productId: string): void {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 

@@ -4,7 +4,7 @@ import { ApiService } from './api.service';
 import { ProductResponse, ProductPageResponse } from '../models/api.interface';
 
 export interface Product {
-  id: number;
+  id: string;
   name: string;
   price: number;
   image: string;
@@ -27,7 +27,7 @@ export class ProductService {
 
   private mapApiProductToProduct(apiProduct: ProductResponse): Product {
     return {
-      id: parseInt(apiProduct.id) || 0,
+      id: apiProduct.id,
       name: apiProduct.name,
       price: apiProduct.price,
       image: apiProduct.imageUrls && apiProduct.imageUrls.length > 0 ? apiProduct.imageUrls[0] : 'assets/images/default-product.jpg',
@@ -52,9 +52,10 @@ export class ProductService {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 
-    return this.apiService.get<ProductResponse[]>('/api/product').pipe(
-      map(apiProducts => {
-        const products = apiProducts.map(apiProduct => this.mapApiProductToProduct(apiProduct));
+    return this.apiService.get<any>('/api/product').pipe(
+      map(response => {
+        const apiProducts = response.products || [];
+        const products = apiProducts.map((apiProduct: any) => this.mapApiProductToProduct(apiProduct));
         this.productsSubject.next(products);
         this.loadingSubject.next(false);
         return products;
