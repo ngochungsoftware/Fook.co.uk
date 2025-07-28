@@ -3,46 +3,39 @@ package com.ibatulanand.productservice.controller;
 import com.ibatulanand.productservice.dto.ProductRequest;
 import com.ibatulanand.productservice.dto.ProductResponse;
 import com.ibatulanand.productservice.service.ProductService;
+import com.ibatulanand.productservice.service.FileStorageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/product")
 @RequiredArgsConstructor
+@Slf4j
 public class ProductController {
 
     private final ProductService productService;
-    
-    @Value("${file.upload-dir:uploads}")
-    private String uploadDir;
+    private final FileStorageService fileStorageService;
 
-    //  CREATE PRODUCT
+    // =================== CREATE PRODUCT ===================
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> createProduct(
             @RequestParam("name") String name,
             @RequestParam("description") String description,
             @RequestParam("price") BigDecimal price,
             @RequestParam("quantity") Integer quantity,
-            @RequestParam(value = "images", required = true) MultipartFile[] images) {
+            @RequestParam(value = "images", required = false) MultipartFile[] images) {
 
         try {
-            List<String> imageUrls = uploadImages(images);
+            List<String> imageUrls = uploadImagesToStorage(images, "products");
             
             ProductRequest request = ProductRequest.builder()
                     .name(name)
@@ -54,167 +47,221 @@ public class ProductController {
 
             String skuCode = productService.createProduct(request);
             
-            Map<String, Object> response = new HashMap<>();
-            response.put("message", "Product created successfully");
-            response.put("skuCode", skuCode);
-            response.put("quantity", quantity);
-            response.put("imagesCount", imageUrls.size());
-            response.put("imageUrls", imageUrls);
-            
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Product created successfully",
+                "skuCode", skuCode,
+                "imagesCount", imageUrls.size()
+            ));
             
         } catch (Exception e) {
-            Map<String, Object> error = new HashMap<>();
-            error.put("error", e.getMessage());
-            return ResponseEntity.badRequest().body(error);
+            log.error("Failed to create product", e);
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "error", e.getMessage()
+            ));
         }
     }
 
-    //  UPDATE PRODUCT
+    // =================== UPDATE PRODUCT ===================
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> updateProduct(
             @PathVariable String id,
             @RequestParam("name") String name,
             @RequestParam("description") String description,
             @RequestParam("price") BigDecimal price,
-            @RequestParam(value = "quantity", required = false) Integer quantity, // Optional quantity
+            @RequestParam(value = "quantity", required = false) Integer quantity,
             @RequestParam(value = "images", required = false) MultipartFile[] images) {
 
         try {
-            List<String> imageUrls = uploadImages(images);
+            List<String> imageUrls = uploadImagesToStorage(images, "products");
             
             ProductRequest request = ProductRequest.builder()
                     .name(name)
                     .description(description)
                     .price(price)
-                    .quantity(quantity) // Include quantity
+                    .quantity(quantity)
                     .imageUrls(imageUrls)
                     .build();
 
             productService.updateProduct(id, request);
             
-            Map<String, Object> response = new HashMap<>();
-            response.put("message", "Product updated successfully");
-            if (quantity != null) {
-                response.put("quantityUpdated", quantity);
-            }
-            response.put("imagesCount", imageUrls.size());
-            
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Product updated successfully"
+            ));
             
         } catch (Exception e) {
-            Map<String, Object> error = new HashMap<>();
-            error.put("error", e.getMessage());
-            return ResponseEntity.badRequest().body(error);
+            log.error("Failed to update product: {}", id, e);
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "error", e.getMessage()
+            ));
         }
     }
 
-    //  GET ALL PRODUCTS (basic info only)
+    // =================== GET PRODUCTS (WITH OPTIONAL PAGINATION & SEARCH) ===================
     @GetMapping
-    public List<ProductResponse> getAllProducts() {
-        return productService.getAllProducts();
-    }
-
-    //  GET ALL PRODUCTS WITH PAGINATION
-    @GetMapping("/page")
-    public ResponseEntity<Map<String, Object>> getAllProductsPaginated(
+    public ResponseEntity<Map<String, Object>> getProducts(
+            // Search parameters
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String description,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) Integer minQuantity,
+            // Pagination parameters
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "name") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
         
         try {
-            Page<ProductResponse> productPage = productService.getAllProducts(page, size);
+            // If no search criteria, get all products
+            boolean hasSearchCriteria = name != null || description != null || 
+                                      minPrice != null || maxPrice != null || minQuantity != null;
             
-            Map<String, Object> response = new HashMap<>();
-            response.put("products", productPage.getContent());
-            response.put("currentPage", productPage.getNumber());
-            response.put("totalPages", productPage.getTotalPages());
-            response.put("totalElements", productPage.getTotalElements());
-            response.put("hasNext", productPage.hasNext());
-            response.put("hasPrevious", productPage.hasPrevious());
+            Page<ProductResponse> results;
+            if (hasSearchCriteria) {
+                results = productService.searchProducts(name, description, minPrice, maxPrice, page, size);
+            } else {
+                results = productService.getAllProducts(page, size, sortBy, sortDir);
+            }
             
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "products", results.getContent(),
+                "pagination", Map.of(
+                    "currentPage", results.getNumber(),
+                    "totalPages", results.getTotalPages(),
+                    "totalElements", results.getTotalElements(),
+                    "pageSize", results.getSize(),
+                    "hasNext", results.hasNext(),
+                    "hasPrevious", results.hasPrevious()
+                ),
+                "searchApplied", hasSearchCriteria
+            ));
             
         } catch (Exception e) {
-            Map<String, Object> error = new HashMap<>();
-            error.put("error", e.getMessage());
-            return ResponseEntity.badRequest().body(error);
+            log.error("Failed to get products", e);
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "error", e.getMessage()
+            ));
         }
     }
 
-    //  GET PRODUCT BY ID
-    @GetMapping("/{id}")
-    public ResponseEntity<ProductResponse> getProductById(@PathVariable String id) {
+    // =================== GET SINGLE PRODUCT (BY ID, NAME, OR SKU) ===================
+    @GetMapping("/find")
+    public ResponseEntity<Map<String, Object>> findProduct(
+            @RequestParam(required = false) String id,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String sku) {
+        
         try {
-            ProductResponse product = productService.getProductById(id);
-            return ResponseEntity.ok(product);
+            ProductResponse product = null;
+            String searchType = "";
+            
+            if (id != null) {
+                product = productService.getProductById(id);
+                searchType = "id";
+            } else if (name != null) {
+                product = productService.getProductByName(name);
+                searchType = "name";
+            } else if (sku != null) {
+                product = productService.getProductBySkuCode(sku);
+                searchType = "sku";
+            } else {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "error", "Please provide id, name, or sku parameter"
+                ));
+            }
+            
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "product", product,
+                "searchType", searchType
+            ));
+            
         } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
-    
-    //  GET PRODUCT BY NAME
-    @GetMapping("/name/{name}")
-    public ResponseEntity<ProductResponse> getProductByName(@PathVariable String name) {
-        try {
-            ProductResponse product = productService.getProductByName(name);
-            return ResponseEntity.ok(product);
-        } catch (Exception e) {
+            log.error("Product not found", e);
             return ResponseEntity.notFound().build();
         }
     }
 
-    //  DELETE PRODUCT
+    // =================== DELETE PRODUCT ===================
     @DeleteMapping("/{id}")
     public ResponseEntity<Map<String, Object>> deleteProduct(@PathVariable String id) {
         try {
+            // Get product to delete associated images
+            ProductResponse product = productService.getProductById(id);
+            deleteProductImages(product.getImageUrls());
+            
             String skuCode = productService.deleteProduct(id);
             
-            Map<String, Object> response = new HashMap<>();
-            response.put("message", "Product deleted successfully");
-            response.put("deletedSkuCode", skuCode);
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Product deleted successfully",
+                "deletedSkuCode", skuCode
+            ));
             
         } catch (Exception e) {
-            Map<String, Object> error = new HashMap<>();
-            error.put("error", e.getMessage());
-            return ResponseEntity.badRequest().body(error);
+            log.error("Failed to delete product: {}", id, e);
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "error", e.getMessage()
+            ));
         }
     }
 
-    //  IMAGE UPLOAD
-    private List<String> uploadImages(MultipartFile[] images) {
-        List<String> imageUrls = new ArrayList<>();
+    // =================== PRIVATE HELPER METHODS ===================
+    private List<String> uploadImagesToStorage(MultipartFile[] images, String category) {
+        if (images == null || images.length == 0) {
+            return List.of();
+        }
         
-        if (images != null) {
-            for (MultipartFile image : images) {
-                if (!image.isEmpty()) {
+        return List.of(images).stream()
+                .filter(image -> !image.isEmpty())
+                .map(image -> {
                     try {
-                        String fileName = UUID.randomUUID().toString() + "_" + image.getOriginalFilename();
-                        Path uploadPath = Paths.get(uploadDir);
-                        if (!Files.exists(uploadPath)) {
-                            Files.createDirectories(uploadPath);
-                        }
-                        Path filePath = uploadPath.resolve(fileName);
-                        Files.copy(image.getInputStream(), filePath);
-                        imageUrls.add("/api/files/" + fileName);
-                    } catch (IOException e) {
+                        String s3Key = fileStorageService.uploadFile(image, category);
+                        return fileStorageService.getFileUrl(s3Key);
+                    } catch (Exception e) {
+                        log.error("Failed to upload image: {}", image.getOriginalFilename(), e);
                         throw new RuntimeException("Failed to upload image: " + e.getMessage(), e);
                     }
-                }
-            }
-        }
-        
-        return imageUrls;
+                })
+                .toList();
     }
 
-    //  GET PRODUCT BY SKU (for OrderService)
-    @GetMapping("/sku/{skuCode}")
-    public ResponseEntity<ProductResponse> getProductBySkuCode(@PathVariable String skuCode) {
+    private void deleteProductImages(List<String> imageUrls) {
+        if (imageUrls == null || imageUrls.isEmpty()) {
+            return;
+        }
+        
+        for (String imageUrl : imageUrls) {
+            try {
+                String s3Key = extractS3KeyFromUrl(imageUrl);
+                if (s3Key != null) {
+                    fileStorageService.deleteFile(s3Key);
+                }
+            } catch (Exception e) {
+                log.error("Error deleting image: {}", imageUrl, e);
+            }
+        }
+    }
+
+    private String extractS3KeyFromUrl(String imageUrl) {
+        if (imageUrl == null || !imageUrl.contains("/")) {
+            return null;
+        }
+        
         try {
-            ProductResponse product = productService.getProductBySkuCode(skuCode);
-            return ResponseEntity.ok(product);
+            String[] parts = imageUrl.split("/product-images/");
+            return parts.length > 1 ? parts[1] : null;
         } catch (Exception e) {
-            return ResponseEntity.notFound().build();
+            log.warn("Failed to extract S3 key from URL: {}", imageUrl, e);
+            return null;
         }
     }
 }

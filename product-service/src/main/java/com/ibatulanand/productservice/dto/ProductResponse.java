@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -13,10 +14,15 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ProductResponse {
+    
     private String id;
     private String name;
     private String description;
     private BigDecimal price;
-    private List<String> imageUrls;
+    private Integer quantity;
     private String skuCode;
+    private List<String> imageUrls;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private boolean active;
 }
