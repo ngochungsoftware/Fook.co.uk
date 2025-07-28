@@ -108,9 +108,9 @@ export class CartService {
     this.errorSubject.next(null);
 
     // First, get the product's SKU code
-    this.apiService.get<any>(`/api/product/name/${product.name}`).pipe(
+    this.apiService.get<any>(`/api/product/find?name=${encodeURIComponent(product.name)}`).pipe(
       map(productResponse => {
-        const skuCode = productResponse.skuCode;
+        const skuCode = productResponse.product?.skuCode;
         
         // Add to cart via API
         const params = new URLSearchParams();
@@ -134,9 +134,9 @@ export class CartService {
             id: product.id,
             name: product.name,
             price: product.price,
-            image: product.image,
+            image: product.image || 'assets/images/default-product.jpg',
             quantity: quantity,
-            category: product.category
+            category: product.category || 'General'
           });
         }
         this.updateCart();
@@ -162,9 +162,9 @@ export class CartService {
     }
 
     // Get SKU code from product name (this is a simplified approach)
-    this.apiService.get<any>(`/api/product/name/${item.name}`).pipe(
+    this.apiService.get<any>(`/api/product/find?name=${encodeURIComponent(item.name)}`).pipe(
       map(productResponse => {
-        const skuCode = productResponse.skuCode;
+        const skuCode = productResponse.product?.skuCode;
         
         const params = new URLSearchParams();
         params.set('sessionId', this.sessionId);
@@ -210,9 +210,9 @@ export class CartService {
     }
 
     // Get SKU code from product name
-    this.apiService.get<any>(`/api/product/name/${item.name}`).pipe(
+    this.apiService.get<any>(`/api/product/find?name=${encodeURIComponent(item.name)}`).pipe(
       map(productResponse => {
-        const skuCode = productResponse.skuCode;
+        const skuCode = productResponse.product?.skuCode;
         
         const params = new URLSearchParams();
         params.set('sessionId', this.sessionId);

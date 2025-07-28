@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CartService } from '../../services/cart.service';
 import { Product } from '../../services/product.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-product',
@@ -17,12 +18,28 @@ export class ProductComponent {
   @Output() addToWishlist = new EventEmitter<Product>();
 
   quantity: number = 1;
+  loading: boolean = false;
+  private subscriptions: Subscription[] = [];
 
   constructor(private cartService: CartService) {}
 
   onAddToCart(): void {
+    this.loading = true;
+    const sub = this.cartService.getLoadingState().subscribe(loading => {
+      this.loading = loading;
+    });
+    this.subscriptions.push(sub);
     this.cartService.addToCart(this.product, this.quantity);
     this.addToCart.emit(this.product);
+    // Lắng nghe lỗi hoặc thành công
+    const errSub = this.cartService.getErrorState().subscribe(error => {
+      if (error) {
+        alert('Thêm vào giỏ hàng thất bại: ' + error);
+      } else if (!this.loading) {
+        alert('Đã thêm vào giỏ hàng!');
+      }
+    });
+    this.subscriptions.push(errSub);
   }
 
   onAddToWishlist(): void {
@@ -47,5 +64,9 @@ export class ProductComponent {
       stars.push(i <= rating);
     }
     return stars;
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.forEach(sub => sub.unsubscribe());
   }
 } 

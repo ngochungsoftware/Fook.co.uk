@@ -47,10 +47,11 @@
     
     <button class="add-to-cart-btn" 
             (click)="onAddToCart()" 
-            [disabled]="product.stock === 0"
-            [class.disabled]="product.stock === 0">
+            [disabled]="product.stock === 0 || loading"
+            [class.disabled]="product.stock === 0 || loading">
       <i class="cart-icon">🛒</i>
-      {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+      <span *ngIf="!loading">{{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}</span>
+      <span *ngIf="loading">Đang thêm...</span>
     </button>
   </div>
 </div> 
