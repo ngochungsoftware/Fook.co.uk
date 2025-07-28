@@ -142,7 +142,6 @@ services:
       MONGODB_PASSWORD: 123456
       MONGODB_PORT: 27017
       MONGODB_DATABASE: product-service
-      UPLOAD_DIR: /app/uploads
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       # MinIO Configuration
       MINIO_BUCKET_NAME: product-images
