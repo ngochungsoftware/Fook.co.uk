@@ -161,7 +161,7 @@ public class ProductService {
 
             webClientBuilder.build()
                     .post()
-                    .uri("http://localhost:8080/api/inventory/add")
+                    .uri("http://localhost/api/inventory/add")
                     .header("Content-Type", "application/json")
                     .bodyValue(request)
                     .retrieve()
@@ -181,7 +181,7 @@ public class ProductService {
         try {
             webClientBuilder.build()
                     .delete()
-                    .uri("http://localhost:8080/api/inventory/" + skuCode)
+                    .uri("http://localhost/api/inventory/" + skuCode)
                     .retrieve()
                     .bodyToMono(String.class)
                     .block();
@@ -200,7 +200,7 @@ public class ProductService {
 
             webClientBuilder.build()
                     .put()
-                    .uri("http://localhost:8080/api/inventory/update?skuCode=" + skuCode + "&quantity=" + quantity)
+                    .uri("http://localhost/api/inventory/update?skuCode=" + skuCode + "&quantity=" + quantity)
                     .header("Content-Type", "application/json")
                     .bodyValue(request)
                     .retrieve()

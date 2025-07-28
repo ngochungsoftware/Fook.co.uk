@@ -279,7 +279,7 @@ public class OrderService {
             // Call ProductService to get current price
             Map<String, Object> product = webClientBuilder.build()
                     .get()
-                    .uri("http://localhost:8081/api/product/sku/" + skuCode)
+                    .uri("http://localhost/api/product/sku/" + skuCode)
                     .retrieve()
                     .bodyToMono(Map.class)
                     .block();
