@@ -175,13 +175,9 @@ public class ProductController {
                     "error", "Please provide id, name, or sku parameter"
                 ));
             }
-            // Gọi inventory-service để lấy quantity
-            Integer quantity = productService.getInventoryQuantity(skuCode);
-            assert quantity != null;
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "product", product,
-                "quantity", quantity,
                 "searchType", searchType
             ));
         } catch (Exception e) {
