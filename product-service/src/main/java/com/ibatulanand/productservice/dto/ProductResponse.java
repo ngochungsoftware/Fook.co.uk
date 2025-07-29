@@ -19,8 +19,8 @@ public class ProductResponse {
     private String name;
     private String description;
     private BigDecimal price;
-    // Đã loại bỏ quantity, quản lý ở inventory-service
     private String skuCode;
+    private Integer quantity;
     private List<String> imageUrls;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

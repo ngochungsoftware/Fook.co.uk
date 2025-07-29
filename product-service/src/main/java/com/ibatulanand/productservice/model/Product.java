@@ -29,5 +29,4 @@ public class Product {
     private List<String> imageUrls;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    // Đã loại bỏ active, quản lý xóa bằng xóa cứng
 }
