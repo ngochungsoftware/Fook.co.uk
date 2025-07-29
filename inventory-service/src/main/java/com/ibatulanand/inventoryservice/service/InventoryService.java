@@ -123,11 +123,6 @@ public class InventoryService {
         }
     }
 
-    // Thêm method này để Controller không cần gọi repository trực tiếp
-    public Optional<Inventory> findBySkuCode(String skuCode) {
-        return inventoryRepository.findBySkuCode(skuCode);
-    }
-
     // =================== INVENTORY MANAGEMENT METHODS ===================
 
     @Transactional

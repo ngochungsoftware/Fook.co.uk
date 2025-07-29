@@ -276,26 +276,30 @@ public class OrderService {
 
     private BigDecimal getProductPrice(String skuCode) {
         try {
-            // Call ProductService to get current price
-            Map<String, Object> product = webClientBuilder.build()
+            Map<String, Object> response = webClientBuilder.build()
                     .get()
-                    .uri("http://localhost/api/product/sku/" + skuCode)
+                    .uri("http://product-service:8081/api/product/find?sku=" + skuCode)
                     .retrieve()
                     .bodyToMono(Map.class)
                     .block();
-            
-            if (product == null) {
+
+            if (response == null || !Boolean.TRUE.equals(response.get("success"))) {
                 throw new IllegalArgumentException("Product not found: " + skuCode);
             }
-            
-            // Extract price from response
+
+            Map<String, Object> product = (Map<String, Object>) response.get("product");
+
+            if (product == null || product.get("price") == null) {
+                throw new IllegalArgumentException("Missing price for product: " + skuCode);
+            }
+
             Object priceObj = product.get("price");
             if (priceObj instanceof Number) {
                 return BigDecimal.valueOf(((Number) priceObj).doubleValue());
+            } else {
+                throw new IllegalArgumentException("Invalid price format for product: " + skuCode);
             }
-            
-            throw new IllegalArgumentException("Invalid price format for product: " + skuCode);
-            
+
         } catch (Exception e) {
             log.error("Failed to get product price for SKU: {}", skuCode);
             throw new IllegalArgumentException("Product not found or service unavailable: " + skuCode);

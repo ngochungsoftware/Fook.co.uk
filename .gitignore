@@ -35,6 +35,7 @@ replay_pid*
 
 # IntelliJ Idea
 .idea
+.vscode
 *.iws
 *.iml
 *.ipr
