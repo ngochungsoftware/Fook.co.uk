@@ -51,8 +51,8 @@ public class InventoryController {
     }
 
     // API XÓA SẢN PHẨM
-    @DeleteMapping("/{skuCode}")
-    public ResponseEntity<String> deleteInventory(@PathVariable String skuCode) {
+    @DeleteMapping("/delete")
+    public ResponseEntity<String> deleteInventory(@RequestParam String skuCode) {
         try {
             String result = inventoryService.deleteInventory(skuCode);
             return ResponseEntity.ok(result);
@@ -66,30 +66,5 @@ public class InventoryController {
     public ResponseEntity<List<Inventory>> getAllInventory() {
         List<Inventory> inventories = inventoryService.getAllInventory();
         return ResponseEntity.ok(inventories);
-    }
-
-    // =================== ORDER PROCESSING ===================
-
-    // API ATOMIC - check và reserve cùng lúc
-    @PostMapping("/reserve")
-    public ResponseEntity<Boolean> reserveInventory(@RequestBody List<InventoryReduceRequest> requests) {
-        try {
-            boolean success = inventoryService.checkAndReduceInventory(requests);
-            return ResponseEntity.ok(success);
-        } catch (Exception e) {
-            System.err.println("Error in reserve inventory API: " + e.getMessage());
-            return ResponseEntity.ok(false);
-        }
-    }
-
-    // API ĐỂ RESTORE khi order bị cancel
-    @PostMapping("/restore") 
-    public ResponseEntity<Boolean> restoreInventory(@RequestBody List<InventoryReduceRequest> requests) {
-        try {
-            boolean success = inventoryService.restoreInventory(requests);
-            return ResponseEntity.ok(success);
-        } catch (Exception e) {
-            return ResponseEntity.ok(false);
-        }
     }
 }

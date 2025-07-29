@@ -69,7 +69,7 @@ export class CartService {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 
-    this.apiService.get<{ [key: string]: CartItemData }>(`/api/order/cart/${this.sessionId}`).pipe(
+    this.apiService.get<{ [key: string]: CartItemData }>(`/api/order/cart`).pipe(
       map(apiCart => {
         const cartItems: CartItem[] = [];
         Object.keys(apiCart).forEach(skuCode => {
@@ -107,24 +107,58 @@ export class CartService {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 
-    // First, get the product's SKU code
+    // Use skuCode directly if available
+    const skuCode = product.skuCode;
+    if (skuCode) {
+      const params = new URLSearchParams();
+      params.set('skuCode', skuCode);
+      params.set('quantity', quantity.toString());
+
+      this.apiService.post<string>(`/api/order/cart/add?${params.toString()}`, {})
+        .pipe(
+          catchError(error => {
+            this.errorSubject.next(error.message);
+            this.loadingSubject.next(false);
+            console.error('Error adding to cart:', error);
+            // Fallback to local storage
+            const existingItem = this.cartItems.find(item => item.id === product.id);
+            if (existingItem) {
+              existingItem.quantity += quantity;
+            } else {
+              this.cartItems.push({
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                image: product.image || 'assets/images/default-product.jpg',
+                quantity: quantity,
+                category: product.category || 'General'
+              });
+            }
+            this.updateCart();
+            return of('Added to local cart');
+          })
+        )
+        .subscribe(response => {
+          this.loadingSubject.next(false);
+          // Refresh cart from backend
+          this.syncCartWithBackend();
+        });
+      return;
+    }
+
+    // Fallback: get skuCode by product name (legacy)
     this.apiService.get<any>(`/api/product/find?name=${encodeURIComponent(product.name)}`).pipe(
       map(productResponse => {
         const skuCode = productResponse.product?.skuCode;
-        
-        // Add to cart via API
         const params = new URLSearchParams();
-        params.set('sessionId', this.sessionId);
         params.set('skuCode', skuCode);
         params.set('quantity', quantity.toString());
-
         return this.apiService.post<string>(`/api/order/cart/add?${params.toString()}`, {});
       }),
       catchError(error => {
         this.errorSubject.next(error.message);
         this.loadingSubject.next(false);
         console.error('Error adding to cart:', error);
-        
         // Fallback to local storage
         const existingItem = this.cartItems.find(item => item.id === product.id);
         if (existingItem) {
@@ -167,7 +201,6 @@ export class CartService {
         const skuCode = productResponse.product?.skuCode;
         
         const params = new URLSearchParams();
-        params.set('sessionId', this.sessionId);
         params.set('skuCode', skuCode);
         params.set('quantity', quantity.toString());
 
@@ -215,7 +248,6 @@ export class CartService {
         const skuCode = productResponse.product?.skuCode;
         
         const params = new URLSearchParams();
-        params.set('sessionId', this.sessionId);
         params.set('skuCode', skuCode);
 
         return this.apiService.delete<string>(`/api/order/cart/remove?${params.toString()}`);

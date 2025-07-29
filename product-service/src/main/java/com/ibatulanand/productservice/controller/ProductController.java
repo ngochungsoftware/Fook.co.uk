@@ -15,6 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 @RestController
 @RequestMapping("/api/product")
@@ -33,27 +34,23 @@ public class ProductController {
             @RequestParam("price") BigDecimal price,
             @RequestParam("quantity") Integer quantity,
             @RequestParam(value = "images", required = false) MultipartFile[] images) {
-
         try {
             List<String> imageUrls = uploadImagesToStorage(images, "products");
-            
             ProductRequest request = ProductRequest.builder()
                     .name(name)
                     .description(description)
                     .price(price)
-                    .quantity(quantity)
                     .imageUrls(imageUrls)
                     .build();
-
             String skuCode = productService.createProduct(request);
-            
+            // Gọi inventory-service để tạo inventory
+            createInventoryForProduct(skuCode, quantity);
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Product created successfully",
                 "skuCode", skuCode,
                 "imagesCount", imageUrls.size()
             ));
-            
         } catch (Exception e) {
             log.error("Failed to create product", e);
             return ResponseEntity.badRequest().body(Map.of(
@@ -72,25 +69,24 @@ public class ProductController {
             @RequestParam("price") BigDecimal price,
             @RequestParam(value = "quantity", required = false) Integer quantity,
             @RequestParam(value = "images", required = false) MultipartFile[] images) {
-
         try {
             List<String> imageUrls = uploadImagesToStorage(images, "products");
-            
             ProductRequest request = ProductRequest.builder()
                     .name(name)
                     .description(description)
                     .price(price)
-                    .quantity(quantity)
                     .imageUrls(imageUrls)
                     .build();
-
             productService.updateProduct(id, request);
-            
+            // Nếu có quantity thì gọi inventory-service để cập nhật
+            if (quantity > 0) {
+                ProductResponse product = productService.getProductById(id);
+                updateInventoryForProduct(product.getSkuCode(), quantity);
+            }
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Product updated successfully"
             ));
-            
         } catch (Exception e) {
             log.error("Failed to update product: {}", id, e);
             return ResponseEntity.badRequest().body(Map.of(
@@ -156,36 +152,124 @@ public class ProductController {
             @RequestParam(required = false) String id,
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String sku) {
-        
         try {
             ProductResponse product = null;
             String searchType = "";
-            
+            String skuCode = null;
             if (id != null) {
                 product = productService.getProductById(id);
                 searchType = "id";
+                skuCode = product.getSkuCode();
             } else if (name != null) {
                 product = productService.getProductByName(name);
                 searchType = "name";
+                skuCode = product.getSkuCode();
             } else if (sku != null) {
                 product = productService.getProductBySkuCode(sku);
                 searchType = "sku";
+                skuCode = product.getSkuCode();
             } else {
                 return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
                     "error", "Please provide id, name, or sku parameter"
                 ));
             }
-            
+            // Gọi inventory-service để lấy quantity
+            Integer quantity = getInventoryQuantity(skuCode);
+            assert quantity != null;
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "product", product,
+                "quantity", quantity,
                 "searchType", searchType
             ));
-            
         } catch (Exception e) {
             log.error("Product not found", e);
             return ResponseEntity.notFound().build();
+        }
+    }
+    // =================== CALL INVENTORY SERVICE ===================
+    private final org.springframework.web.reactive.function.client.WebClient.Builder webClientBuilder;
+
+    private void createInventoryForProduct(String skuCode, Integer quantity) {
+        try {
+            var request = Map.of("skuCode", skuCode, "quantity", quantity);
+            webClientBuilder.build()
+                    .post()
+                    .uri(uriBuilder -> uriBuilder
+                            .scheme("http")
+                            .host("inventory-service")
+                            .port(8080)
+                            .path("/api/inventory/add")
+                            .build())
+                    .bodyValue(request)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+        } catch (Exception e) {
+            log.error("Failed to create inventory for product {}", skuCode, e);
+        }
+    }
+
+    private void updateInventoryForProduct(String skuCode, Integer quantity) {
+        try {
+            webClientBuilder.build()
+                    .put()
+                    .uri(uriBuilder -> uriBuilder
+                            .scheme("http")
+                            .host("inventory-service")
+                            .port(8080)
+                            .path("/api/inventory/update")
+                            .queryParam("skuCode", skuCode)
+                            .queryParam("quantity", quantity)
+                            .build())
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+        } catch (Exception e) {
+            log.error("Failed to update inventory for product {}", skuCode, e);
+        }
+    }
+
+    private Integer getInventoryQuantity(String skuCode) {
+        try {
+            var response = webClientBuilder.build()
+                    .get()
+                    .uri(uriBuilder -> uriBuilder
+                            .scheme("http")
+                            .host("inventory-service")
+                            .port(8080)
+                            .path("/api/inventory")
+                            .queryParam("skuCode", skuCode)
+                            .build())
+                    .retrieve()
+                    .bodyToMono(com.fasterxml.jackson.databind.JsonNode.class)
+                    .block();
+            if (response != null && response.isArray() && !response.isEmpty()) {
+                return response.get(0).get("quantity").asInt();
+            }
+        } catch (Exception e) {
+            log.error("Failed to get inventory quantity for skuCode {}", skuCode, e);
+        }
+        return null;
+    }
+
+    private void deleteInventoryForProduct(String skuCode) {
+        try {
+            webClientBuilder.build()
+                    .delete()
+                    .uri(uriBuilder -> uriBuilder
+                            .scheme("http")
+                            .host("inventory-service")
+                            .port(8080)
+                            .path("/api/inventory/delete")
+                            .queryParam("skuCode", skuCode)
+                            .build())
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+        } catch (Exception e) {
+            log.error("Failed to delete inventory for skuCode {}", skuCode, e);
         }
     }
 
@@ -198,7 +282,7 @@ public class ProductController {
             deleteProductImages(product.getImageUrls());
             
             String skuCode = productService.deleteProduct(id);
-            
+            deleteInventoryForProduct(skuCode);
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Product deleted successfully",
@@ -220,7 +304,7 @@ public class ProductController {
             return List.of();
         }
         
-        return List.of(images).stream()
+        return Stream.of(images)
                 .filter(image -> !image.isEmpty())
                 .map(image -> {
                     try {

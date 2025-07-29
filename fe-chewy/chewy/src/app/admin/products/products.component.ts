@@ -18,7 +18,7 @@ export class AdminProductsComponent implements OnInit {
   isEditing = false;
   isAdding = false;
   isSubmitting = false;
-  
+
   searchQuery = '';
   selectedCategory = '';
   categories: string[] = [];
@@ -26,6 +26,7 @@ export class AdminProductsComponent implements OnInit {
 
   newProduct: Product = {
     id: '',
+    skuCode: '', // Add this line
     name: '',
     price: 0,
     image: '',
@@ -70,6 +71,7 @@ export class AdminProductsComponent implements OnInit {
   }
 
   addProduct(): void {
+    console.log("call api add")
     this.isAdding = true;
     this.isEditing = false;
     this.selectedProduct = null;
@@ -78,7 +80,7 @@ export class AdminProductsComponent implements OnInit {
   }
 
   editProduct(product: Product): void {
-    this.selectedProduct = { ...product };
+    this.selectedProduct = { ...product, skuCode: product.skuCode ?? '' };
     this.isEditing = true;
     this.isAdding = false;
     this.selectedFiles = [];
@@ -102,13 +104,13 @@ export class AdminProductsComponent implements OnInit {
       alert('Please select only image files.');
       return false;
     }
-    
+
     // Check file size (5MB limit)
     if (file.size > 5 * 1024 * 1024) {
       alert('File size must be less than 5MB.');
       return false;
     }
-    
+
     return true;
   }
 
@@ -130,9 +132,9 @@ export class AdminProductsComponent implements OnInit {
 
   private addNewProduct(): void {
     this.isSubmitting = true;
-    
+
     // Validate required fields
-    if (!this.newProduct.name || !this.newProduct.description || 
+    if (!this.newProduct.name || !this.newProduct.description ||
         this.newProduct.price <= 0 || this.newProduct.stock < 0) {
       alert('Please fill in all required fields correctly.');
       this.isSubmitting = false;
@@ -164,14 +166,14 @@ export class AdminProductsComponent implements OnInit {
 
   private updateExistingProduct(): void {
     this.isSubmitting = true;
-    
+
     if (!this.selectedProduct) {
       this.isSubmitting = false;
       return;
     }
 
     // Validate required fields
-    if (!this.selectedProduct.name || !this.selectedProduct.description || 
+    if (!this.selectedProduct.name || !this.selectedProduct.description ||
         this.selectedProduct.price <= 0 || this.selectedProduct.stock < 0) {
       alert('Please fill in all required fields correctly.');
       this.isSubmitting = false;
@@ -225,6 +227,7 @@ export class AdminProductsComponent implements OnInit {
   resetNewProduct(): void {
     this.newProduct = {
       id: '',
+      skuCode: '', // Add this line
       name: '',
       price: 0,
       image: '',
@@ -247,4 +250,4 @@ export class AdminProductsComponent implements OnInit {
     if (stock < 10) return 'Low Stock';
     return 'In Stock';
   }
-} 
+}

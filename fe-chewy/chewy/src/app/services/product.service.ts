@@ -5,6 +5,7 @@ import { ProductResponse, ProductPageResponse } from '../models/api.interface';
 
 export interface Product {
   id: string;
+  skuCode: string; // Add this line
   name: string;
   price: number;
   image: string;
@@ -28,6 +29,7 @@ export class ProductService {
   private mapApiProductToProduct(apiProduct: ProductResponse): Product {
     return {
       id: apiProduct.id,
+      skuCode: apiProduct.skuCode, // Map skuCode
       name: apiProduct.name,
       price: apiProduct.price,
       image: apiProduct.imageUrls && apiProduct.imageUrls.length > 0 ? apiProduct.imageUrls[0] : 'assets/images/default-product.jpg',
