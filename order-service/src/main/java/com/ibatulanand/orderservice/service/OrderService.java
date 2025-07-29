@@ -52,7 +52,6 @@ public class OrderService {
         } else {
             cart.put(skuCode, new CartItemData(skuCode, quantity, realPrice)); 
         }
-        
         return "Added to cart successfully";
     }
 
@@ -131,8 +130,15 @@ public class OrderService {
 
         //SECURITY: Refresh all prices before checkout
         for (CartItemData item : cart.values()) {
-            BigDecimal currentPrice = getProductPrice(item.getSkuCode());
-            item.setPrice(currentPrice);
+            int available = getAvailableInventory(item.getSkuCode());
+            if (item.getQuantity() <= 0) {
+                throw new IllegalArgumentException("Invalid quantity for SKU: " + item.getSkuCode());
+            } else if (item.getQuantity() <= available) {
+                BigDecimal currentPrice = getProductPrice(item.getSkuCode());
+                item.setPrice(currentPrice);
+            } else {
+                throw new IllegalArgumentException("Invalid quantity for SKU: " + item.getSkuCode());
+            }
         }
 
         // Create order with full customer info
@@ -199,59 +205,6 @@ public class OrderService {
         }
     }
 
-    public String placeOrder(OrderRequest orderRequest) {
-        log.info("Processing order: {}", orderRequest.getCustomerPhone());
-        
-        Order order = new Order();
-        order.setOrderNumber(UUID.randomUUID().toString());
-        order.setCustomerPhone(orderRequest.getCustomerPhone());
-        order.setOrderDate(LocalDateTime.now());
-
-        List<OrderLineItems> orderLineItems = orderRequest.getOrderLineItemsDtoList()
-                .stream()
-                .map(this::mapToDto)
-                .toList();
-        order.setOrderLineItemsList(orderLineItems);
-
-        BigDecimal calculatedTotal = calculateOrderTotal(orderLineItems);
-        order.setTotalAmount(calculatedTotal);
-        
-        // Validation tổng tiền
-        if (orderRequest.getTotalAmount() != null && 
-            !calculatedTotal.equals(orderRequest.getTotalAmount())) {
-            throw new IllegalArgumentException("Total amount mismatch. Expected: " + calculatedTotal + 
-                                             ", but received: " + orderRequest.getTotalAmount());
-        }
-
-        try {
-            //EVENT-DRIVEN: Just save order, no inventory calls
-            orderRepository.save(order);
-            
-            //Send Kafka event with inventory info
-            OrderPlacedEvent event = new OrderPlacedEvent();
-            event.setOrderNumber(order.getOrderNumber());
-            
-            List<OrderPlacedEvent.OrderLineItem> eventItems = orderLineItems.stream()
-                    .map(item -> new OrderPlacedEvent.OrderLineItem(item.getSkuCode(), item.getQuantity()))
-                    .collect(Collectors.toList());
-            event.setOrderItems(eventItems);
-            
-            kafkaTemplate.send("notificationTopic", event);
-            log.info("Order placed and event sent: {}", order.getOrderNumber());
-            
-            return "Order Placed Successfully! Order Number: " + order.getOrderNumber();
-            
-        } catch (Exception e) {
-            log.error("Order processing failed: {}", e.getMessage());
-            throw new IllegalArgumentException("Order processing failed: " + e.getMessage());
-        }
-    }
-
-    @Transactional(readOnly = true)
-    public List<Order> getOrdersByCustomerPhone(String customerPhone) {
-        return orderRepository.findByCustomerPhone(customerPhone);
-    }
-
     @Transactional(readOnly = true)
     public Order getOrderById(Long orderId) {
         return orderRepository.findById(orderId)
@@ -272,6 +225,24 @@ public class OrderService {
         return orderLineItems.stream()
                 .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private int getAvailableInventory(String skuCode) {
+        Map<String, Object> response = webClientBuilder.build()
+                .get()
+                .uri("http://inventory-service:8080/api/inventory?skuCode=" + skuCode)
+                .retrieve()
+                .bodyToMono(Map.class)
+                .block();
+
+        if (response == null || !Boolean.TRUE.equals(response.get("success"))) {
+            throw new IllegalArgumentException("Inventory service unavailable for SKU: " + skuCode);
+        }
+        Object qtyObj = response.get("quantity");
+        if (qtyObj instanceof Number) {
+            return ((Number) qtyObj).intValue();
+        }
+        throw new IllegalArgumentException("Invalid inventory quantity for SKU: " + skuCode);
     }
 
     private BigDecimal getProductPrice(String skuCode) {

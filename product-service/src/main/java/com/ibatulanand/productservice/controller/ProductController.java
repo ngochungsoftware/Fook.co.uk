@@ -79,7 +79,7 @@ public class ProductController {
                     .build();
             productService.updateProduct(id, request);
             // Nếu có quantity thì gọi inventory-service để cập nhật
-            if (quantity != null) {
+            if (quantity > 0) {
                 ProductResponse product = productService.getProductById(id);
                 updateInventoryForProduct(product.getSkuCode(), quantity);
             }

@@ -153,24 +153,6 @@ public class OrderController {
         }
     }
 
-    // =================== ORDER MANAGEMENT ===================
-
-    @PostMapping
-    public ResponseEntity<String> placeOrder(@RequestBody OrderRequest orderRequest) {
-        try {
-            String result = orderService.placeOrder(orderRequest);
-            return ResponseEntity.status(HttpStatus.CREATED).body(result);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
-    }
-
-    @GetMapping("/customer/{phone}")
-    public ResponseEntity<List<Order>> getOrdersByCustomerPhone(@PathVariable String phone) {
-        List<Order> orders = orderService.getOrdersByCustomerPhone(phone);
-        return ResponseEntity.ok(orders);
-    }
-
     @GetMapping("/{orderId}")
     public ResponseEntity<Order> getOrderById(@PathVariable Long orderId) {
         try {
