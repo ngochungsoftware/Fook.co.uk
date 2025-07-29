@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -206,15 +207,100 @@ public class ProductService {
     }
 
     private ProductResponse mapToProductResponse(Product product) {
+        Integer quantity = getInventoryQuantity(product.getSkuCode());
         return ProductResponse.builder()
                 .id(product.getId())
                 .name(product.getName())
                 .description(product.getDescription())
                 .price(product.getPrice())
                 .skuCode(product.getSkuCode())
+                .quantity(quantity) // Assuming quantity is managed in inventory-service
                 .imageUrls(product.getImageUrls())
                 .createdAt(product.getCreatedAt())
                 .updatedAt(product.getUpdatedAt())
                 .build();
+    }
+
+    private final org.springframework.web.reactive.function.client.WebClient.Builder webClientBuilder;
+    public Integer getInventoryQuantity(String skuCode) {
+        try {
+            var response = webClientBuilder.build()
+                    .get()
+                    .uri(uriBuilder -> uriBuilder
+                            .scheme("http")
+                            .host("inventory-service")
+                            .port(8080)
+                            .path("/api/inventory")
+                            .queryParam("skuCode", skuCode)
+                            .build())
+                    .retrieve()
+                    .bodyToMono(com.fasterxml.jackson.databind.JsonNode.class)
+                    .block();
+            if (response != null && response.isArray() && !response.isEmpty()) {
+                return response.get(0).get("quantity").asInt();
+            }
+        } catch (Exception e) {
+            log.error("Failed to get inventory quantity for skuCode {}", skuCode, e);
+        }
+        return null;
+    }
+
+    public void createInventoryForProduct(String skuCode, Integer quantity) {
+        try {
+            var request = Map.of("skuCode", skuCode, "quantity", quantity);
+            webClientBuilder.build()
+                    .post()
+                    .uri(uriBuilder -> uriBuilder
+                            .scheme("http")
+                            .host("inventory-service")
+                            .port(8080)
+                            .path("/api/inventory/add")
+                            .build())
+                    .bodyValue(request)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+        } catch (Exception e) {
+            log.error("Failed to create inventory for product {}", skuCode, e);
+        }
+    }
+
+    public void updateInventoryForProduct(String skuCode, Integer quantity) {
+        try {
+            webClientBuilder.build()
+                    .put()
+                    .uri(uriBuilder -> uriBuilder
+                            .scheme("http")
+                            .host("inventory-service")
+                            .port(8080)
+                            .path("/api/inventory/update")
+                            .queryParam("skuCode", skuCode)
+                            .queryParam("quantity", quantity)
+                            .build())
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+        } catch (Exception e) {
+            log.error("Failed to update inventory for product {}", skuCode, e);
+        }
+    }
+
+    public void deleteInventoryForProduct(String skuCode) {
+        try {
+            webClientBuilder.build()
+                    .delete()
+                    .uri(uriBuilder -> uriBuilder
+                            .scheme("http")
+                            .host("inventory-service")
+                            .port(8080)
+                            .path("/api/inventory/delete")
+                            .queryParam("skuCode", skuCode)
+                            .build())
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+        } catch (Exception e) {
+            log.error("Failed to delete inventory for skuCode {}", skuCode, e);
+        }
     }
 }

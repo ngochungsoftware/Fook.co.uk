@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 
 @RestController
 @RequestMapping("/api/product")
+@CrossOrigin(origins = "*", allowedHeaders = "*")
 @RequiredArgsConstructor
 @Slf4j
 public class ProductController {
@@ -44,7 +45,7 @@ public class ProductController {
                     .build();
             String skuCode = productService.createProduct(request);
             // Gọi inventory-service để tạo inventory
-            createInventoryForProduct(skuCode, quantity);
+            productService.createInventoryForProduct(skuCode, quantity);
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Product created successfully",
@@ -81,7 +82,7 @@ public class ProductController {
             // Nếu có quantity thì gọi inventory-service để cập nhật
             if (quantity > 0) {
                 ProductResponse product = productService.getProductById(id);
-                updateInventoryForProduct(product.getSkuCode(), quantity);
+                productService.updateInventoryForProduct(product.getSkuCode(), quantity);
             }
             return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -174,13 +175,9 @@ public class ProductController {
                     "error", "Please provide id, name, or sku parameter"
                 ));
             }
-            // Gọi inventory-service để lấy quantity
-            Integer quantity = getInventoryQuantity(skuCode);
-            assert quantity != null;
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "product", product,
-                "quantity", quantity,
                 "searchType", searchType
             ));
         } catch (Exception e) {
@@ -188,91 +185,6 @@ public class ProductController {
             return ResponseEntity.notFound().build();
         }
     }
-    // =================== CALL INVENTORY SERVICE ===================
-    private final org.springframework.web.reactive.function.client.WebClient.Builder webClientBuilder;
-
-    private void createInventoryForProduct(String skuCode, Integer quantity) {
-        try {
-            var request = Map.of("skuCode", skuCode, "quantity", quantity);
-            webClientBuilder.build()
-                    .post()
-                    .uri(uriBuilder -> uriBuilder
-                            .scheme("http")
-                            .host("inventory-service")
-                            .port(8080)
-                            .path("/api/inventory/add")
-                            .build())
-                    .bodyValue(request)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .block();
-        } catch (Exception e) {
-            log.error("Failed to create inventory for product {}", skuCode, e);
-        }
-    }
-
-    private void updateInventoryForProduct(String skuCode, Integer quantity) {
-        try {
-            webClientBuilder.build()
-                    .put()
-                    .uri(uriBuilder -> uriBuilder
-                            .scheme("http")
-                            .host("inventory-service")
-                            .port(8080)
-                            .path("/api/inventory/update")
-                            .queryParam("skuCode", skuCode)
-                            .queryParam("quantity", quantity)
-                            .build())
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .block();
-        } catch (Exception e) {
-            log.error("Failed to update inventory for product {}", skuCode, e);
-        }
-    }
-
-    private Integer getInventoryQuantity(String skuCode) {
-        try {
-            var response = webClientBuilder.build()
-                    .get()
-                    .uri(uriBuilder -> uriBuilder
-                            .scheme("http")
-                            .host("inventory-service")
-                            .port(8080)
-                            .path("/api/inventory")
-                            .queryParam("skuCode", skuCode)
-                            .build())
-                    .retrieve()
-                    .bodyToMono(com.fasterxml.jackson.databind.JsonNode.class)
-                    .block();
-            if (response != null && response.isArray() && !response.isEmpty()) {
-                return response.get(0).get("quantity").asInt();
-            }
-        } catch (Exception e) {
-            log.error("Failed to get inventory quantity for skuCode {}", skuCode, e);
-        }
-        return null;
-    }
-
-    private void deleteInventoryForProduct(String skuCode) {
-        try {
-            webClientBuilder.build()
-                    .delete()
-                    .uri(uriBuilder -> uriBuilder
-                            .scheme("http")
-                            .host("inventory-service")
-                            .port(8080)
-                            .path("/api/inventory/delete")
-                            .queryParam("skuCode", skuCode)
-                            .build())
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .block();
-        } catch (Exception e) {
-            log.error("Failed to delete inventory for skuCode {}", skuCode, e);
-        }
-    }
-
     // =================== DELETE PRODUCT ===================
     @DeleteMapping("/{id}")
     public ResponseEntity<Map<String, Object>> deleteProduct(@PathVariable String id) {
@@ -282,7 +194,7 @@ public class ProductController {
             deleteProductImages(product.getImageUrls());
             
             String skuCode = productService.deleteProduct(id);
-            deleteInventoryForProduct(skuCode);
+            productService.deleteInventoryForProduct(skuCode);
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Product deleted successfully",
