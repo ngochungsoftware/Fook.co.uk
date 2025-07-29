@@ -1,0 +1,31 @@
+.news-container {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+}
+.news-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 24px;
+}
+.news-card {
+  flex: 1 1 220px;
+  background: #f7fafc;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+}
+.news-card h2 {
+  margin: 0 0 8px 0;
+  color: #d69e2e;
+}
+.news-date {
+  display: block;
+  margin-top: 12px;
+  color: #718096;
+  font-size: 0.95em;
+} 
