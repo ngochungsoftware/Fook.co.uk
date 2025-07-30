@@ -1,0 +1,220 @@
+<app-header></app-header>
+
+<div class="jobs-page">
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-background">
+      <div class="floating-food">🍕</div>
+      <div class="floating-food">🍔</div>
+      <div class="floating-food">🍰</div>
+      <div class="floating-food">🥗</div>
+      <div class="floating-food">☕</div>
+    </div>
+    <div class="hero-content">
+      <h1 class="hero-title">
+        <span class="gradient-text">Gia Nhập Gia Đình</span>
+        <span class="brand-name">Chewy Junior 🍽️</span>
+      </h1>
+      <p class="hero-subtitle">
+        Khám phá cơ hội nghề nghiệp tuyệt vời trong ngành F&B hàng đầu Việt Nam
+      </p>
+      <div class="hero-stats">
+        <div class="stat-item" *ngFor="let stat of companyStats">
+          <span class="stat-icon">{{ stat.icon }}</span>
+          <span class="stat-number">{{ stat.number }}</span>
+          <span class="stat-label">{{ stat.label }}</span>
+        </div>
+      </div>
+      <button class="cta-button">
+        🚀 Khám Phá Cơ Hội
+      </button>
+    </div>
+  </section>
+
+  <!-- Job Search Section -->
+  <section class="search-section">
+    <div class="search-container">
+      <div class="search-box">
+        <input type="text" placeholder="🔍 Tìm kiếm vị trí..." class="search-input">
+        <select class="filter-select">
+          <option value="">📍 Tất cả địa điểm</option>
+          <option value="hcm">TP. Hồ Chí Minh</option>
+          <option value="hn">Hà Nội</option>
+          <option value="dn">Đà Nẵng</option>
+          <option value="remote">Remote</option>
+        </select>
+        <select class="filter-select">
+          <option value="">⏰ Loại hình</option>
+          <option value="fulltime">Full-time</option>
+          <option value="parttime">Part-time</option>
+          <option value="internship">Thực tập</option>
+        </select>
+        <button class="search-btn">🔍 Tìm Kiếm</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Jobs Section -->
+  <section class="featured-jobs">
+    <div class="container">
+      <h2 class="section-title">
+        <span class="title-icon">⭐</span>
+        Việc Làm Nổi Bật
+        <span class="title-decoration"></span>
+      </h2>
+      
+      <div class="jobs-grid featured-grid">
+        <div class="job-card featured-card" *ngFor="let job of featuredJobs">
+          <div class="job-header">
+            <div class="job-emoji">{{ job.emoji }}</div>
+            <div class="job-badges">
+              <span class="badge featured-badge">⭐ NỔI BẬT</span>
+              <span class="badge urgent-badge" *ngIf="job.urgentHiring">🔥 TUYỂN GẤP</span>
+            </div>
+            <button class="save-btn" (click)="saveJob(job.id)">💾</button>
+          </div>
+          
+          <div class="job-content">
+            <h3 class="job-title">{{ job.title }}</h3>
+            <p class="job-department">{{ job.department }}</p>
+            <p class="job-description">{{ job.description }}</p>
+            
+            <div class="job-details">
+              <div class="detail-item">
+                <span class="detail-icon">📍</span>
+                <span>{{ job.location }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-icon">💰</span>
+                <span>{{ job.salary }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-icon">⏰</span>
+                <span>{{ job.type }}</span>
+              </div>
+            </div>
+
+            <div class="job-requirements">
+              <h4>✅ Yêu Cầu:</h4>
+              <ul>
+                <li *ngFor="let req of job.requirements">{{ req }}</li>
+              </ul>
+            </div>
+
+            <div class="job-benefits">
+              <h4>🎁 Quyền Lợi:</h4>
+              <ul>
+                <li *ngFor="let benefit of job.benefits">{{ benefit }}</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="job-actions">
+            <button class="apply-btn primary" (click)="applyForJob(job.id)">
+              📝 Ứng Tuyển Ngay
+            </button>
+            <button class="learn-more-btn">📋 Chi Tiết</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Regular Jobs Section -->
+  <section class="regular-jobs">
+    <div class="container">
+      <h2 class="section-title">
+        <span class="title-icon">💼</span>
+        Cơ Hội Nghề Nghiệp Khác
+        <span class="title-decoration"></span>
+      </h2>
+      
+      <div class="jobs-grid regular-grid">
+        <div class="job-card regular-card" *ngFor="let job of regularJobs">
+          <div class="job-header">
+            <div class="job-emoji">{{ job.emoji }}</div>
+            <button class="save-btn" (click)="saveJob(job.id)">💾</button>
+          </div>
+          
+          <div class="job-content">
+            <h3 class="job-title">{{ job.title }}</h3>
+            <p class="job-department">{{ job.department }}</p>
+            
+            <div class="job-details">
+              <div class="detail-item">
+                <span class="detail-icon">📍</span>
+                <span>{{ job.location }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-icon">💰</span>
+                <span>{{ job.salary }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-icon">⏰</span>
+                <span>{{ job.type }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="job-actions">
+            <button class="apply-btn" (click)="applyForJob(job.id)">
+              📝 Ứng Tuyển
+            </button>
+            <button class="learn-more-btn">📋 Chi Tiết</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why Join Us Section -->
+  <section class="why-join-us">
+    <div class="container">
+      <h2 class="section-title">
+        <span class="title-icon">🌟</span>
+        Tại Sao Chọn Chúng Tôi?
+        <span class="title-decoration"></span>
+      </h2>
+      
+      <div class="benefits-grid">
+        <div class="benefit-card">
+          <div class="benefit-icon">🎓</div>
+          <h3>Đào Tạo Chuyên Nghiệp</h3>
+          <p>Chương trình đào tạo toàn diện từ cơ bản đến nâng cao với các chuyên gia hàng đầu</p>
+        </div>
+        
+        <div class="benefit-card">
+          <div class="benefit-icon">💰</div>
+          <h3>Lương Thưởng Hấp Dẫn</h3>
+          <p>Mức lương cạnh tranh + thưởng hiệu suất + các phụ cấp hấp dẫn</p>
+        </div>
+        
+        <div class="benefit-card">
+          <div class="benefit-icon">🚀</div>
+          <h3>Cơ Hội Thăng Tiến</h3>
+          <p>Lộ trình phát triển sự nghiệp rõ ràng với nhiều cơ hội thăng tiến</p>
+        </div>
+        
+        <div class="benefit-card">
+          <div class="benefit-icon">🏥</div>
+          <h3>Bảo Hiểm Toàn Diện</h3>
+          <p>Bảo hiểm sức khỏe, tai nạn và các gói phúc lợi tốt nhất</p>
+        </div>
+        
+        <div class="benefit-card">
+          <div class="benefit-icon">🌍</div>
+          <h3>Môi Trường Quốc Tế</h3>
+          <p>Làm việc trong môi trường đa văn hóa với cơ hội học hỏi từ các chuyên gia</p>
+        </div>
+        
+        <div class="benefit-card">
+          <div class="benefit-icon">⚖️</div>
+          <h3>Work-Life Balance</h3>
+          <p>Chế độ nghỉ phép linh hoạt, team building và các hoạt động giải trí</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<app-footer></app-footer>

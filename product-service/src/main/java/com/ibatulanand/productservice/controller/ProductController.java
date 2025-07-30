@@ -19,7 +19,6 @@ import java.util.stream.Stream;
 
 @RestController
 @RequestMapping("/api/product")
-@CrossOrigin(origins = "*", allowedHeaders = "*")
 @RequiredArgsConstructor
 @Slf4j
 public class ProductController {
