@@ -8,6 +8,7 @@ export interface Product {
   name: string;
   price: number;
   image: string;
+  skuCode: string; // Optional SKU code for product identification
   description: string;
   category: string;
   stock: number;
@@ -34,6 +35,7 @@ export class ProductService {
       description: apiProduct.description,
       category: 'General', // Backend doesn't have category, using default
       stock: apiProduct.quantity,
+      skuCode: apiProduct.skuCode, // Map SKU code from API
       rating: 4.5, // Default rating since backend doesn't have this
       reviews: 0 // Default reviews since backend doesn't have this
     };

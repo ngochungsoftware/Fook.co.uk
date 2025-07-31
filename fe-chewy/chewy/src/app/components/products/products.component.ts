@@ -103,9 +103,9 @@ export class ProductsComponent implements OnInit {
     this.filteredProducts = [...this.products];
   }
 
-  onAddToCart(product: Product): void {
+  onAddToCart(event: { product: any, quantity: number }) {
     // Cart functionality is handled by the product component
-    console.log('Product added to cart:', product);
+    console.log('Add to cart event:', event);
   }
 
   onAddToWishlist(product: Product): void {

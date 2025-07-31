@@ -2,13 +2,13 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from '../header/header.component';
 import { HeroComponent } from '../hero/hero.component';
-import { ProductsSectionComponent } from '../products-section/products-section.component';
 import { Product } from '../../services/product.service';
 import { NewsSectionComponent } from '../news-section/news-section.component';
 import { NewsItem } from '../news/news.component';
 import { FooterComponent } from '../footer/footer.component';
 import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
+import { ProductComponent } from '../product/product.component';
 
 @Component({
   selector: 'app-home',
@@ -17,8 +17,8 @@ import { CartService } from '../../services/cart.service';
     CommonModule,
     HeaderComponent,
     HeroComponent,
-    ProductsSectionComponent,
     NewsSectionComponent,
+    ProductComponent,
     FooterComponent
   ],
   templateUrl: './home.component.html',
@@ -81,10 +81,10 @@ export class HomeComponent implements OnInit {
       this.featuredProducts = products.slice(0, 6);
     });
   }
-
-  addToCart(product: Product): void {
-    this.cartService.addToCart(product, 1);
-    console.log('Added to cart:', product.name);
+  handleAddToCart(event: { product: any, quantity: number }) {
+    console.log('Add to cart:', event.product.skuCode, 'Quantity:', event.quantity);
+    // Gọi hàm addToCart(skuCode, quantity) từ service
+    this.cartService.addToCart(event.product.skuCode, event.quantity);
   }
 
   addToWishlist(product: Product): void {

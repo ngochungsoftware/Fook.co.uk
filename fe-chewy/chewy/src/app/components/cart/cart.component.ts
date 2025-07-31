@@ -68,12 +68,12 @@ export class CartComponent implements OnInit, OnDestroy {
     this.subscriptions.forEach(sub => sub.unsubscribe());
   }
 
-  updateQuantity(productId: string, quantity: number): void {
-    this.cartService.updateQuantity(productId, quantity);
+  updateQuantity(skuCode: string, quantity: number): void {
+    this.cartService.updateQuantity(skuCode, quantity);
   }
 
-  removeFromCart(productId: string): void {
-    this.cartService.removeFromCart(productId);
+  removeFromCart(skuCode: string): void {
+    this.cartService.removeFromCart(skuCode);
   }
 
   clearCart(): void {

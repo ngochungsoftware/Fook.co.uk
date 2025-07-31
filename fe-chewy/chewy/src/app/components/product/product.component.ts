@@ -1,7 +1,6 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CartService } from '../../services/cart.service';
 import { Product } from '../../services/product.service';
 
 @Component({
@@ -13,16 +12,23 @@ import { Product } from '../../services/product.service';
 })
 export class ProductComponent {
   @Input() product!: Product;
-  @Output() addToCart = new EventEmitter<Product>();
   @Output() addToWishlist = new EventEmitter<Product>();
+  @Output() addToCart = new EventEmitter<{ skuCode: string; quantity: number; product: Product }>();
 
   quantity: number = 1;
 
-  constructor(private cartService: CartService) {}
+  // ✅ Không inject CartService nữa - chỉ emit event
+  constructor() {}
 
   onAddToCart(): void {
-    this.cartService.addToCart(this.product, this.quantity);
-    this.addToCart.emit(this.product);
+    console.log('🎯 ProductComponent onAddToCart:', this.product.skuCode);
+    
+    // ✅ Chỉ emit event - không gọi service
+    this.addToCart.emit({ 
+      skuCode: this.product.skuCode,
+      quantity: this.quantity,
+      product: this.product 
+    });
   }
 
   onAddToWishlist(): void {
@@ -48,4 +54,4 @@ export class ProductComponent {
     }
     return stars;
   }
-} 
+}
