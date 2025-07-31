@@ -107,8 +107,8 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-      zipkin:
-        condition: service_healthy
+      tempo:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: docker
       MYSQL_HOST: mysql-inventory
@@ -117,7 +117,7 @@ services:
       MYSQL_USERNAME: inventory_user
       MYSQL_PASSWORD: 123456
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      ZIPKIN_TRACING_SERVER: http://zipkin:9411/api/v2/spans
+      TEMPO_TRACING_SERVER: http://tempo:4318/v1/traces
     networks:
       - ecommerce-network-inventory
       - ecommerce-network
@@ -140,8 +140,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
-      zipkin:
-        condition: service_healthy
+      tempo:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: docker
       MONGODB_HOST: mongodb-product
@@ -156,7 +156,7 @@ services:
       AWS_SECRET_ACCESS_KEY: minioadmin123
       AWS_REGION: us-east-1
       AWS_S3_ENDPOINT: http://192.168.0.209:9000
-      ZIPKIN_TRACING_SERVER: http://zipkin:9411/api/v2/spans
+      TEMPO_TRACING_SERVER: http://tempo:4318/v1/traces
     networks:
       - ecommerce-network-product
       - ecommerce-network
@@ -180,8 +180,8 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-      zipkin:
-        condition: service_healthy
+      tempo:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: docker
       MYSQL_HOST: mysql-order
@@ -190,7 +190,7 @@ services:
       MYSQL_USERNAME: order_user
       MYSQL_PASSWORD: 123456
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      ZIPKIN_TRACING_SERVER: http://zipkin:9411/api/v2/spans
+      TEMPO_TRACING_SERVER: http://tempo:4318/v1/traces
     networks:
       - ecommerce-network-order
       - ecommerce-network
@@ -211,11 +211,14 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
+      tempo:
+        condition: service_started
     networks:
       - ecommerce-network
     environment:
       SPRING_PROFILES_ACTIVE: docker
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      TEMPO_TRACING_SERVER: http://tempo:4318/v1/traces
 
 # ==================== API GATEWAY ===================
   api-gateway:
@@ -278,21 +281,49 @@ services:
     networks:
       - ecommerce-network
 
-# ==================== ZIPKIN ====================
-  zipkin:
-    image: openzipkin/zipkin
-    container_name: ecommerce-zipkin
+# ==================== PROMETHEUS CONFIGURATION ====================
+  tempo:
+    image: grafana/tempo:latest
+    container_name: tempo
     restart: always
     ports:
-      - "9411:9411"
+      - "3200:3200"   # Query API cho Grafana
+      - "4318:4318"   # OTLP HTTP từ Spring Boot
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo.yaml
     networks:
       - ecommerce-network
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:9411/health"]
-      interval: 15s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:latest
+    restart: always
+    ports:
+      - "9090:9090"
+    networks:
+      - ecommerce-network
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    depends_on:
+      - product-service
+      - order-service
+      - inventory-service
+      - notification-service
+
+  # Grafana Config
+  grafana:
+    container_name: grafana
+    image: grafana/grafana-oss:latest
+    restart: always
+    ports:
+      - "3000:3000"
+    networks:
+      - ecommerce-network
+    volumes:
+      - ./grafana_data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=password
 
 # ==================== NETWORKS ====================
 networks:
