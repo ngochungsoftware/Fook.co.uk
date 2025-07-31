@@ -1,18 +1,15 @@
 package com.ibatulanand.orderservice.controller;
 
 import com.ibatulanand.orderservice.dto.CustomerInfoDto;
-import com.ibatulanand.orderservice.dto.OrderRequest;
 import com.ibatulanand.orderservice.model.Order;
 import com.ibatulanand.orderservice.service.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 
 @RestController
