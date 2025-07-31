@@ -28,9 +28,5 @@ public class ProductRequest {
     @Positive(message = "Product price must be positive")
     private BigDecimal price;
     
-    @NotNull(message = "Product quantity is required")
-    @PositiveOrZero(message = "Product quantity must be zero or positive")
-    private Integer quantity;
-    
     private List<String> imageUrls;
 }

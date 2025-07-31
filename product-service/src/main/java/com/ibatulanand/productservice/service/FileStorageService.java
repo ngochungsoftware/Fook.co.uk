@@ -6,7 +6,7 @@ import org.apache.tika.Tika;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import software.amazon.awssdk.core.ResponseInputStream;
+
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
@@ -111,6 +111,7 @@ public class FileStorageService {
 
         try {
             // Upload to S3/MinIO
+            assert originalFilename != null;
             PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                     .bucket(bucketName)
                     .key(s3Key)
@@ -134,32 +135,6 @@ public class FileStorageService {
         }
     }
 
-    public FileData getFile(String s3Key) throws IOException {
-        try {
-            GetObjectRequest getObjectRequest = GetObjectRequest.builder()
-                    .bucket(bucketName)
-                    .key(s3Key)
-                    .build();
-
-            ResponseInputStream<GetObjectResponse> s3Object = s3Client.getObject(getObjectRequest);
-            GetObjectResponse response = s3Object.response();
-
-            return FileData.builder()
-                    .content(s3Object.readAllBytes())
-                    .contentType(response.contentType())
-                    .contentLength(response.contentLength())
-                    .lastModified(response.lastModified())
-                    .filename(response.metadata().getOrDefault("original-filename", s3Key))
-                    .build();
-
-        } catch (NoSuchKeyException e) {
-            throw new IOException("File not found: " + s3Key);
-        } catch (Exception e) {
-            log.error("Failed to retrieve file: {}", s3Key, e);
-            throw new IOException("Failed to retrieve file from storage", e);
-        }
-    }
-
     public String getFileUrl(String s3Key) {
         try {
             GetUrlRequest getUrlRequest = GetUrlRequest.builder()
@@ -174,7 +149,7 @@ public class FileStorageService {
         }
     }
 
-    public boolean deleteFile(String s3Key) {
+    public void deleteFile(String s3Key) {
         try {
             DeleteObjectRequest deleteObjectRequest = DeleteObjectRequest.builder()
                     .bucket(bucketName)
@@ -183,30 +158,9 @@ public class FileStorageService {
 
             s3Client.deleteObject(deleteObjectRequest);
             log.info("Successfully deleted file: {}", s3Key);
-            return true;
 
         } catch (Exception e) {
             log.error("Failed to delete file: {}", s3Key, e);
-            return false;
-        }
-    }
-
-    public List<String> listFiles(String prefix) {
-        try {
-            ListObjectsV2Request listRequest = ListObjectsV2Request.builder()
-                    .bucket(bucketName)
-                    .prefix(prefix)
-                    .build();
-
-            ListObjectsV2Response listResponse = s3Client.listObjectsV2(listRequest);
-            
-            return listResponse.contents().stream()
-                    .map(S3Object::key)
-                    .toList();
-
-        } catch (Exception e) {
-            log.error("Failed to list files with prefix: {}", prefix, e);
-            return Collections.emptyList();
         }
     }
 
@@ -230,16 +184,5 @@ public class FileStorageService {
             return "";
         }
         return filename.substring(filename.lastIndexOf("."));
-    }
-
-    // Inner class for file data
-    @lombok.Data
-    @lombok.Builder
-    public static class FileData {
-        private byte[] content;
-        private String contentType;
-        private Long contentLength;
-        private java.time.Instant lastModified;
-        private String filename;
     }
 }

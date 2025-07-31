@@ -18,28 +18,15 @@ import java.util.List;
 @Builder
 @Data
 public class Product {
-    
     @Id
     private String id;
-    
     @Indexed(unique = true)
     private String name;
-    
     private String description;
-    
     private BigDecimal price;
-    
-    private Integer quantity;
-    
     @Indexed(unique = true)
     private String skuCode;
-    
     private List<String> imageUrls;
-    
     private LocalDateTime createdAt;
-    
     private LocalDateTime updatedAt;
-    
-    @Builder.Default
-    private boolean active = true;
 }

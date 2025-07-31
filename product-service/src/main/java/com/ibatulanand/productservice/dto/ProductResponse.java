@@ -19,10 +19,9 @@ public class ProductResponse {
     private String name;
     private String description;
     private BigDecimal price;
-    private Integer quantity;
     private String skuCode;
+    private Integer quantity;
     private List<String> imageUrls;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private boolean active;
 }
