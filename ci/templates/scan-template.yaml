@@ -1,6 +1,6 @@
 # ======================== CLEAN CODE SCAN TEMPLATES ========================
 .sonarqube_scan_template:
-  stage: security_scan
+  stage: clean_code_scan
   image:
     name: maven:3.9-eclipse-temurin-17
     entrypoint: [""]  # đảm bảo không override entrypoint
