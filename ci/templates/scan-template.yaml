@@ -14,7 +14,7 @@
   script:
     - echo "Running clean code scan for $SERVICE_NAME"
     - cd $SERVICE_NAME
-    - mvn verify sonar:sonar -Dmaven.test.skip=true -Dsonar.projectKey=ecommerce-$SERVICE_NAME -Dsonar.sources=. -Dsonar.organization=nguyentutrung -Dsonar.java.binaries=target/classes
+    - mvn verify sonar:sonar -DskipTests -Dsonar.projectKey=ecommerce-$SERVICE_NAME -Dsonar.sources=. -Dsonar.organization=nguyentutrung -Dsonar.java.binaries=target/classes   -Dsonar.sources=src/main/java -Dsonar.tests=src/test/java
   rules:
     - changes:
         - "$SERVICE_NAME/**/*.java"
