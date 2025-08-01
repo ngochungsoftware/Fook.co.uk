@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ProductService, Product } from '../../services/product.service';
+import { CartService } from '../../services/cart.service';
 import { ProductComponent } from '../product/product.component';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
@@ -25,6 +26,7 @@ export class ProductsComponent implements OnInit {
 
   constructor(
     private productService: ProductService,
+    private cartService: CartService,
     private router: Router
   ) {}
 
@@ -103,9 +105,14 @@ export class ProductsComponent implements OnInit {
     this.filteredProducts = [...this.products];
   }
 
-  onAddToCart(event: { product: any, quantity: number }) {
-    // Cart functionality is handled by the product component
-    console.log('Add to cart event:', event);
+  onAddToCart(event: { skuCode: string; quantity: number; product: Product }) {
+    console.log('🛒 ProductsComponent: Adding to cart:', event);
+    
+    // Call the cart service to add the item
+    this.cartService.addToCart(event.skuCode, event.quantity);
+    
+    // Show success message (you can implement a toast service later)
+    console.log(`✅ Added ${event.quantity}x ${event.product.name} to cart`);
   }
 
   onAddToWishlist(product: Product): void {
