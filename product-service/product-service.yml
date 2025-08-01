@@ -1,11 +1,36 @@
-security_product_scan:
-  extends: .scan-template
+sonarqube_product_scan:
+  extends: .sonarqube_scan_template
+  variables:
+    SERVICE_NAME: "product-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+
+truffle_product_scan:
+  extends: .truffle_scan_template
+  variables:
+    SERVICE_NAME: "product-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+
+semgrep_product_scan:
+  extends: .semgrep_scan_template
+  variables:
+    SERVICE_NAME: "product-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+
+owasp_dep_check_product:
+  extends: .owasp_dep_check_template
   variables:
     SERVICE_NAME: "product-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
 
 build_product:
   extends: .build_template
+  variables:
+    SERVICE_NAME: "product-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    VERSION: "$CI_COMMIT_TAG"
+
+trivy_product_scan:
+  extends: .trivy_scan_template
   variables:
     SERVICE_NAME: "product-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"

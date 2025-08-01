@@ -1,11 +1,36 @@
-security_order_scan:
-  extends: .scan-template
+sonarqube_order_scan:
+  extends: .sonarqube_scan_template
+  variables:
+    SERVICE_NAME: "order-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"
+
+truffle_order_scan:
+  extends: .truffle_scan_template
+  variables:
+    SERVICE_NAME: "order-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"
+
+semgrep_order_scan:
+  extends: .semgrep_scan_template
+  variables:
+    SERVICE_NAME: "order-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"
+
+owasp_dep_check_order:
+  extends: .owasp_dep_check_template
   variables:
     SERVICE_NAME: "order-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"
 
 build_order:
   extends: .build_template
+  variables:
+    SERVICE_NAME: "order-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"
+    VERSION: "$CI_COMMIT_TAG"
+
+trivy_order_scan:
+  extends: .trivy_scan_template
   variables:
     SERVICE_NAME: "order-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"

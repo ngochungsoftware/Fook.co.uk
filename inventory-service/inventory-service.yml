@@ -1,11 +1,36 @@
-security_inventory_scan:
-  extends: .scan-template
+sonarqube_inventory_scan:
+  extends: .sonarqube_scan_template
+  variables:
+    SERVICE_NAME: "inventory-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
+
+truffle_inventory_scan:
+  extends: .truffle_scan_template
+  variables:
+    SERVICE_NAME: "inventory-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
+
+semgrep_inventory_scan:
+  extends: .semgrep_scan_template
+  variables:
+    SERVICE_NAME: "inventory-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
+
+owasp_dep_check_inventory:
+  extends: .owasp_dep_check_template
   variables:
     SERVICE_NAME: "inventory-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
 
 build_inventory:
   extends: .build_template
+  variables:
+    SERVICE_NAME: "inventory-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
+    VERSION: "$CI_COMMIT_TAG"
+
+trivy_inventory_scan:
+  extends: .trivy_scan_template
   variables:
     SERVICE_NAME: "inventory-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"

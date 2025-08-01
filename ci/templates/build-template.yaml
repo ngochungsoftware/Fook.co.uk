@@ -1,25 +1,24 @@
 .build_template:
-  build:
-    stage: build
-    script:
-      - docker build -t $IMAGE_NAME:$VERSION $SERVICE_NAME
-    rules:
-      - changes:
-          - "$SERVICE_NAME/**/*.java"
-          - "$SERVICE_NAME/**/*.kt"
-          - "$SERVICE_NAME/**/*.xml"
-      - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
+  stage: build
+  script:
+    - docker build -t $IMAGE_NAME:$VERSION $SERVICE_NAME
+  rules:
+    - changes:
+        - "$SERVICE_NAME/**/*.java"
+        - "$SERVICE_NAME/**/*.kt"
+        - "$SERVICE_NAME/**/*.xml"
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
 
 
-  trivy_scan:
-    stage: security_scan
-    image: aquasec/trivy:latest
-    script:
-      - echo "Running Trivy scan for $SERVICE_NAME"
-      - trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress $IMAGE_NAME:$VERSION
-    rules:
-      - changes:
-          - "$SERVICE_NAME/**/*.java"
-          - "$SERVICE_NAME/**/*.kt"
-          - "$SERVICE_NAME/**/*.xml"
-      - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
+.trivy_scan_template:
+  stage: security_scan
+  image: aquasec/trivy:latest
+  script:
+    - echo "Running Trivy scan for $SERVICE_NAME"
+    - trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress $IMAGE_NAME:$VERSION
+  rules:
+    - changes:
+        - "$SERVICE_NAME/**/*.java"
+        - "$SERVICE_NAME/**/*.kt"
+        - "$SERVICE_NAME/**/*.xml"
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'

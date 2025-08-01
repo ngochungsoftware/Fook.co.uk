@@ -1,78 +1,75 @@
-.scan-template:
-# ======================== CLEAN CODE SCAN TEMPLATE ========================
-  sonarqube_scan:
-    stage: security_scan
-    image:
-      name: sonarsource/sonar-scanner-cli:latest
-      entrypoint: [""]  # đảm bảo không override entrypoint
-    variables:
-      SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
-      GIT_DEPTH: "0"
-    cache:
-      key: "${CI_JOB_NAME}"
-      paths:
-        - .sonar/cache
-    script:
-      - echo "Running clean code scan for $SERVICE_NAME"
-      - cd $SERVICE_NAME
-      - sonar-scanner -Dsonar.projectKey=your-project-$SERVICE_NAME -Dsonar.sources=.
-    rules:
-      - changes:
-          - "$SERVICE_NAME/**/*.java"
-          - "$SERVICE_NAME/**/*.kt"
-          - "$SERVICE_NAME/**/*.xml"
-      - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
+# ======================== CLEAN CODE SCAN TEMPLATES ========================
+.sonarqube_scan_template:
+  stage: security_scan
+  image:
+    name: sonarsource/sonar-scanner-cli:latest
+    entrypoint: [""]  # đảm bảo không override entrypoint
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+  script:
+    - echo "Running clean code scan for $SERVICE_NAME"
+    - cd $SERVICE_NAME
+    - sonar-scanner -Dsonar.projectKey=your-project-$SERVICE_NAME -Dsonar.sources=.
+  rules:
+    - changes:
+        - "$SERVICE_NAME/**/*.java"
+        - "$SERVICE_NAME/**/*.kt"
+        - "$SERVICE_NAME/**/*.xml"
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
 
-  truffle_scan:
-    stage: security_scan
-    image: returntocorp/trufflehog
-    script:
-      - echo "Running TruffleHog scan for $SERVICE_NAME"
-      - trufflehog --json --no-update --regex --entropy --branch $CI_COMMIT_BRANCH . || true
-    rules:
-      - changes:
-          - "$SERVICE_NAME/**/*.java"
-          - "$SERVICE_NAME/**/*.kt"
-          - "$SERVICE_NAME/**/*.xml"
-      - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
+.truffle_scan_template:
+  stage: security_scan
+  image: returntocorp/trufflehog
+  script:
+    - echo "Running TruffleHog scan for $SERVICE_NAME"
+    - trufflehog --json --no-update --regex --entropy --branch $CI_COMMIT_BRANCH . || true
+  rules:
+    - changes:
+        - "$SERVICE_NAME/**/*.java"
+        - "$SERVICE_NAME/**/*.kt"
+        - "$SERVICE_NAME/**/*.xml"
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
 
-  
-  semgrep_scan:
-    variables:
-      SEMGREP_APP_TOKEN: $SEMGREP_APP_TOKEN
-    stage: security_scan
-    image: semgrep/semgrep
-    entrypoint: [""]
-    script:
-      - echo "Running Semgrep scan for $SERVICE_NAME"
-      - cd $SERVICE_NAME
-      - semgrep ci
-    rules:
-      - changes:
-          - "$SERVICE_NAME/**/*.java"
-          - "$SERVICE_NAME/**/*.kt"
-          - "$SERVICE_NAME/**/*.xml"
-      - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
+.semgrep_scan_template:
+  variables:
+    SEMGREP_APP_TOKEN: $SEMGREP_APP_TOKEN
+  stage: security_scan
+  image: semgrep/semgrep
+  entrypoint: [""]
+  script:
+    - echo "Running Semgrep scan for $SERVICE_NAME"
+    - cd $SERVICE_NAME
+    - semgrep ci
+  rules:
+    - changes:
+        - "$SERVICE_NAME/**/*.java"
+        - "$SERVICE_NAME/**/*.kt"
+        - "$SERVICE_NAME/**/*.xml"
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
 
-
-  owasp_dep_check:
-    stage: security_scan
-    image:
-      name: owasp/dependency-check
-      entrypoint: [""]  # tránh ENTRYPOINT mặc định gây lỗi
-    script:
-      - echo "Running OWASP Dependency Check for $SERVICE_NAME"
-      - cd $SERVICE_NAME
-      - dependency-check.sh --project $SERVICE_NAME --scan . --format ALL --out ../odc-report
-    artifacts:
-      paths:
-        - odc-report/
-      expire_in: 1 day
-    rules:
-      - changes:
-          - "$SERVICE_NAME/**/*.java"
-          - "$SERVICE_NAME/**/*.kt"
-          - "$SERVICE_NAME/**/*.xml"
-      - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
+.owasp_dep_check_template:
+  stage: security_scan
+  image:
+    name: owasp/dependency-check
+    entrypoint: [""]  # tránh ENTRYPOINT mặc định gây lỗi
+  script:
+    - echo "Running OWASP Dependency Check for $SERVICE_NAME"
+    - cd $SERVICE_NAME
+    - dependency-check.sh --project $SERVICE_NAME --scan . --format ALL --out ../odc-report
+  artifacts:
+    paths:
+      - odc-report/
+    expire_in: 1 day
+  rules:
+    - changes:
+        - "$SERVICE_NAME/**/*.java"
+        - "$SERVICE_NAME/**/*.kt"
+        - "$SERVICE_NAME/**/*.xml"
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
 
 
