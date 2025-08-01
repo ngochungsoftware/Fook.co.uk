@@ -39,8 +39,9 @@
   variables:
     SEMGREP_APP_TOKEN: $SEMGREP_APP_TOKEN
   stage: security_scan
-  image: semgrep/semgrep
-  entrypoint: [""]
+  image: 
+    name: semgrep/semgrep
+    entrypoint: [""]
   script:
     - echo "Running Semgrep scan for $SERVICE_NAME"
     - cd $SERVICE_NAME
