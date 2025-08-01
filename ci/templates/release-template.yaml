@@ -6,4 +6,3 @@
       - docker push $IMAGE_NAME:$VERSION
     rules:
       - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
-    tags: [docker]

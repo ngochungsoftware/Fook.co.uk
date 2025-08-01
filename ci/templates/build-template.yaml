@@ -9,7 +9,7 @@
           - "$SERVICE_NAME/**/*.kt"
           - "$SERVICE_NAME/**/*.xml"
       - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
-    tags: [docker]
+
 
   trivy_scan:
     stage: security_scan
@@ -23,4 +23,3 @@
           - "$SERVICE_NAME/**/*.kt"
           - "$SERVICE_NAME/**/*.xml"
       - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
-    tags: [security_scan]
