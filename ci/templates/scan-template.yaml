@@ -27,7 +27,7 @@
   image: trufflesecurity/trufflehog
   script:
     - echo "Running TruffleHog scan for $SERVICE_NAME"
-    - trufflehog --json --no-update --regex --entropy --branch $CI_COMMIT_BRANCH . || true
+    - trufflehog git file:///$(pwd) --json --fail || true
   rules:
     - changes:
         - "$SERVICE_NAME/**/*.java"
