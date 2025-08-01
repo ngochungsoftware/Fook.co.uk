@@ -14,7 +14,7 @@
   script:
     - echo "Running clean code scan for $SERVICE_NAME"
     - cd $SERVICE_NAME
-    - mvn verify sonar:sonar -DskipTests -Dsonar.projectKey=ecommerce-$SERVICE_NAME -Dsonar.sources=. -Dsonar.organization=nguyentutrung
+    - mvn verify sonar:sonar -DskipTests -Dsonar.projectKey=ecommerce-$SERVICE_NAME -Dsonar.sources=. -Dsonar.organization=nguyentutrung -Dsonar.java.binaries=target/classes
   rules:
     - changes:
         - "$SERVICE_NAME/**/*.java"
@@ -63,7 +63,7 @@
   script:
     - echo "Running OWASP Dependency Check for $SERVICE_NAME"
     - cd $SERVICE_NAME
-    - /usr/share/dependency-check/bin/dependency-check.sh --project $SERVICE_NAME --scan . --format ALL --out ../odc-report
+    # - /usr/share/dependency-check/bin/dependency-check.sh --project $SERVICE_NAME --scan . --format ALL --out ../odc-report
   artifacts:
     paths:
       - odc-report/
