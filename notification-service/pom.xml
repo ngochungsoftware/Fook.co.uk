@@ -6,6 +6,7 @@
 
     <groupId>com.ibatulanand</groupId>
     <artifactId>notification-service</artifactId>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <properties>

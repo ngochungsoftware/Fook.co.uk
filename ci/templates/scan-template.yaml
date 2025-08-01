@@ -29,7 +29,7 @@
     entrypoint: [""]
   script:
     - echo "Running TruffleHog scan for $SERVICE_NAME"
-    - trufflehog git ${CI_REPOSITORY_URL} --json --fail || true
+    - trufflehog filesystem . --no-update --json --fail || true
   rules:
     - changes:
         - "$SERVICE_NAME/**/*.java"
@@ -63,7 +63,7 @@
   script:
     - echo "Running OWASP Dependency Check for $SERVICE_NAME"
     - cd $SERVICE_NAME
-    - dependency-check.sh --project $SERVICE_NAME --scan . --format ALL --out ../odc-report
+    - dependency-check --project $SERVICE_NAME --scan . --format ALL --out ../odc-report
   artifacts:
     paths:
       - odc-report/
