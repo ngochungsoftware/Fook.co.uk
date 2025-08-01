@@ -1,7 +1,7 @@
 stages:
-  - build
-  - security_scan
   - test
+  - security_scan
+  - build
   - release
 
 include:
