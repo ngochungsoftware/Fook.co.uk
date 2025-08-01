@@ -14,8 +14,10 @@
 
 
 .trivy_scan_template:
-  stage: build
-  image: aquasec/trivy:latest
+  stage: security_scan_image
+  image: 
+    name: aquasec/trivy:latest
+    entrypoint: [""]
   script:
     - echo "Running Trivy scan for $SERVICE_NAME"
     - trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress $IMAGE_NAME:$VERSION
