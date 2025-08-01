@@ -14,7 +14,7 @@
 
 
 .trivy_scan_template:
-  stage: security_scan
+  stage: build
   image: aquasec/trivy:latest
   script:
     - echo "Running Trivy scan for $SERVICE_NAME"

@@ -14,7 +14,7 @@
   script:
     - echo "Running clean code scan for $SERVICE_NAME"
     - cd $SERVICE_NAME
-    - sonar-scanner -Dsonar.projectKey=your-project-$SERVICE_NAME -Dsonar.sources=.
+    - sonar-scanner -Dsonar.projectKey=ecommerce-$SERVICE_NAME -Dsonar.sources=. -Dsonar.organization=NguyenTuTrung
   rules:
     - changes:
         - "$SERVICE_NAME/**/*.java"
@@ -24,7 +24,7 @@
 
 .truffle_scan_template:
   stage: security_scan
-  image: returntocorp/trufflehog
+  image: trufflesecurity/trufflehog
   script:
     - echo "Running TruffleHog scan for $SERVICE_NAME"
     - trufflehog --json --no-update --regex --entropy --branch $CI_COMMIT_BRANCH . || true
