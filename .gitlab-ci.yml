@@ -1,4 +1,7 @@
 include:
+  - local: ci/templates/build-template.yaml
+  - local: ci/templates/scan-template.yaml
+  - local: ci/templates/release-template.yaml
   - local: notification-service/notification-service.yml
   - local: product-service/product-service.yml
   - local: order-service/order-service.yml
