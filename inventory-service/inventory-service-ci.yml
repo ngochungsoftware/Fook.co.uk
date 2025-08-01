@@ -1,0 +1,19 @@
+security_inventory_scan:
+  extends: .scan-template
+  variables:
+    SERVICE_NAME: "inventory-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
+
+build_inventory:
+  extends: .build_template
+  variables:
+    SERVICE_NAME: "inventory-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
+    VERSION: "$CI_COMMIT_TAG"
+
+release_inventory:
+  extends: .release_template
+  variables:
+    SERVICE_NAME: "inventory-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
+    VERSION: "$CI_COMMIT_TAG"

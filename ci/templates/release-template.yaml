@@ -1,0 +1,9 @@
+.release_template:
+  release:
+    stage: release
+    script:
+      - echo "$CI_JOB_TOKEN" | docker login -u gitlab-ci-token --password-stdin registry.gitlab.com
+      - docker push $IMAGE_NAME:$VERSION
+    rules:
+      - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
+    tags: [docker]

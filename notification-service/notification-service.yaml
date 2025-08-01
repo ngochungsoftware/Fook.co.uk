@@ -1,0 +1,19 @@
+security_notification_scan:
+  extends: .scan-template
+  variables:
+    SERVICE_NAME: "notification-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/notification-service"
+
+build_notification:
+  extends: .build_template
+  variables:
+    SERVICE_NAME: "notification-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/notification-service"
+    VERSION: "$CI_COMMIT_TAG"
+
+release_notification:
+  extends: .release_template
+  variables:
+    SERVICE_NAME: "notification-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/notification-service"
+    VERSION: "$CI_COMMIT_TAG"

@@ -1,0 +1,19 @@
+security_product_scan:
+  extends: .scan-template
+  variables:
+    SERVICE_NAME: "product-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+
+build_product:
+  extends: .build_template
+  variables:
+    SERVICE_NAME: "product-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    VERSION: "$CI_COMMIT_TAG"
+
+release_product:
+  extends: .release_template
+  variables:
+    SERVICE_NAME: "product-service"
+    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    VERSION: "$CI_COMMIT_TAG"
