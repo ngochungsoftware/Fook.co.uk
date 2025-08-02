@@ -1,9 +1,6 @@
 # ======================== CLEAN CODE SCAN TEMPLATES ========================
 .sonarqube_scan_template:
   stage: clean_code_scan
-  image:
-    name: maven:3.9-eclipse-temurin-17
-    entrypoint: [""]  # đảm bảo không override entrypoint
   variables:
     SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
     GIT_DEPTH: "0"
@@ -24,9 +21,6 @@
 
 .truffle_scan_template:
   stage: security_scan
-  image: 
-    name: trufflesecurity/trufflehog
-    entrypoint: [""]
   script:
     - echo "Running TruffleHog scan for $SERVICE_NAME"
     - trufflehog filesystem . --no-update --json --fail || true
@@ -41,9 +35,6 @@
   variables:
     SEMGREP_APP_TOKEN: $SEMGREP_APP_TOKEN
   stage: security_scan
-  image: 
-    name: semgrep/semgrep
-    entrypoint: [""]
   script:
     - echo "Running Semgrep scan for $SERVICE_NAME"
     - cd $SERVICE_NAME
@@ -57,13 +48,10 @@
 
 .owasp_dep_check_template:
   stage: security_scan
-  image:
-    name: owasp/dependency-check
-    entrypoint: [""]  # tránh ENTRYPOINT mặc định gây lỗi
   script:
     - echo "Running OWASP Dependency Check for $SERVICE_NAME"
     - cd $SERVICE_NAME
-    # - /usr/share/dependency-check/bin/dependency-check.sh --project $SERVICE_NAME --scan . --format ALL --out ../odc-report
+    # - dependency-check --project $SERVICE_NAME --scan . --format ALL --out ../odc-report
   artifacts:
     paths:
       - odc-report/
