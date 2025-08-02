@@ -10,8 +10,9 @@
   - apk add --no-cache curl
   - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
   script:
-    - docker build -t $IMAGE_NAME:$VERSION $SERVICE_NAME
-    - ./trivy image --severity HIGH,CRITICAL --exit-code 1 --no-progress $IMAGE_NAME:$VERSION || true
+    - cd $SERVICE_NAME
+    - docker build -t $IMAGE_NAME:$VERSION .
+    - ./bin/trivy image --severity HIGH,CRITICAL --exit-code 1 --no-progress $IMAGE_NAME:$VERSION || true
   rules:
     - changes:
         - "$SERVICE_NAME/**/*.java"
