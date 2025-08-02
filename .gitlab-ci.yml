@@ -1,8 +1,8 @@
 stages:
-  # - test
-  # - clean_code_scan
-  # - security_scan
-  - build
+  - build 
+  - test
+  - clean_code_scan
+  - security_scan
   - security_scan_image
   - release
 
