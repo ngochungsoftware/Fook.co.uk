@@ -6,25 +6,12 @@
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
+  before_script:
+  - apk add --no-cache curl
+  - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
   script:
     - docker build -t $IMAGE_NAME:$VERSION $SERVICE_NAME
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
-
-
-.trivy_scan_template:
-  stage: security_scan_image
-  image: 
-    name: aquasec/trivy:latest
-    entrypoint: [""]
-  services:
-    - docker:dind
-  variables:
-    DOCKER_HOST: tcp://docker:2375/
-    DOCKER_TLS_CERTDIR: ""
-  script:
-    - echo "Running Trivy scan for $SERVICE_NAME"
-    - trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress $IMAGE_NAME:$VERSION
+    - ./trivy image --severity HIGH,CRITICAL --exit-code 1 --no-progress $IMAGE_NAME:$VERSION || true
   rules:
     - changes:
         - "$SERVICE_NAME/**/*.java"

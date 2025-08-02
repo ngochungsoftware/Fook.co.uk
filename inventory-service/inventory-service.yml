@@ -28,13 +28,6 @@ build_inventory:
     SERVICE_NAME: "inventory-service"
     IMAGE_NAME: "nguyentutrung/inventory-service"
     VERSION: "v1.0.0"
-
-trivy_inventory_scan:
-  extends: .trivy_scan_template
-  variables:
-    SERVICE_NAME: "inventory-service"
-    IMAGE_NAME: "nguyentutrung/inventory-service"
-    VERSION: "v1.0.0"
 #
 release_inventory:
   extends: .release_template

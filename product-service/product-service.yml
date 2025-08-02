@@ -29,13 +29,6 @@ build_product:
     IMAGE_NAME: "nguyentutrung/product-service"
     VERSION: "v1.0.0"
 
-trivy_product_scan:
-  extends: .trivy_scan_template
-  variables:
-    SERVICE_NAME: "product-service"
-    IMAGE_NAME: "nguyentutrung/product-service"
-    VERSION: "v1.0.0"
-
 release_product:
   extends: .release_template
   variables:

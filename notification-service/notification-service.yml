@@ -29,13 +29,6 @@ build_notification:
     IMAGE_NAME: "nguyentutrung/notification-service"
     VERSION: "v1.0.0"
 
-trivy_notification_scan:
-  extends: .trivy_scan_template
-  variables:
-    SERVICE_NAME: "notification-service"
-    IMAGE_NAME: "nguyentutrung/notification-service"
-    VERSION: "v1.0.0"
-
 release_notification:
   extends: .release_template
   variables:

@@ -29,12 +29,6 @@ build_order:
     IMAGE_NAME: "nguyentutrung/order-service"
     VERSION: "v1.0.0"
 
-trivy_order_scan:
-  extends: .trivy_scan_template
-  variables:
-    SERVICE_NAME: "order-service"
-    IMAGE_NAME: "nguyentutrung/order-service"
-    VERSION: "v1.0.0"
 
 release_order:
   extends: .release_template
