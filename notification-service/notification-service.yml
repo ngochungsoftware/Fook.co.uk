@@ -2,43 +2,43 @@ sonarqube_notification_scan:
   extends: .sonarqube_scan_template
   variables:
     SERVICE_NAME: "notification-service"
-    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/notification-service"
+    IMAGE_NAME: "nguyentutrung/notification-service"
 
 truffle_notification_scan:
   extends: .truffle_scan_template
   variables:
     SERVICE_NAME: "notification-service"
-    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/notification-service"
+    IMAGE_NAME: "nguyentutrung/notification-service"
 
 semgrep_notification_scan:
   extends: .semgrep_scan_template
   variables:
     SERVICE_NAME: "notification-service"
-    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/notification-service"
+    IMAGE_NAME: "nguyentutrung/notification-service"
 
 owasp_dep_check_notification:
   extends: .owasp_dep_check_template
   variables:
     SERVICE_NAME: "notification-service"
-    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/notification-service"
+    IMAGE_NAME: "nguyentutrung/notification-service"
 
 build_notification:
   extends: .build_template
   variables:
     SERVICE_NAME: "notification-service"
-    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/notification-service"
+    IMAGE_NAME: "nguyentutrung/notification-service"
     VERSION: "v1.0.0"
 
 trivy_notification_scan:
   extends: .trivy_scan_template
   variables:
     SERVICE_NAME: "notification-service"
-    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/notification-service"
+    IMAGE_NAME: "nguyentutrung/notification-service"
     VERSION: "v1.0.0"
 
 release_notification:
   extends: .release_template
   variables:
     SERVICE_NAME: "notification-service"
-    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/notification-service"
+    IMAGE_NAME: "nguyentutrung/notification-service"
     VERSION: "v1.0.0"
