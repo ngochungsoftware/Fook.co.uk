@@ -27,18 +27,18 @@ build_order:
   variables:
     SERVICE_NAME: "order-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"
 
 trivy_order_scan:
   extends: .trivy_scan_template
   variables:
     SERVICE_NAME: "order-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"
 
 release_order:
   extends: .release_template
   variables:
     SERVICE_NAME: "order-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/order-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"

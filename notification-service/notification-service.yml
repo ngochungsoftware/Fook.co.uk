@@ -27,18 +27,18 @@ build_notification:
   variables:
     SERVICE_NAME: "notification-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/notification-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"
 
 trivy_notification_scan:
   extends: .trivy_scan_template
   variables:
     SERVICE_NAME: "notification-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/notification-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"
 
 release_notification:
   extends: .release_template
   variables:
     SERVICE_NAME: "notification-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/notification-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"

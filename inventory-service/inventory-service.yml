@@ -27,18 +27,18 @@ build_inventory:
   variables:
     SERVICE_NAME: "inventory-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"
 
 trivy_inventory_scan:
   extends: .trivy_scan_template
   variables:
     SERVICE_NAME: "inventory-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"
 #
 release_inventory:
   extends: .release_template
   variables:
     SERVICE_NAME: "inventory-service"
     IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/inventory-service"
-    VERSION: "$CI_COMMIT_TAG"
+    VERSION: "v1.0.0"
