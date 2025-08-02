@@ -17,6 +17,11 @@
   image: 
     name: aquasec/trivy:latest
     entrypoint: [""]
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_TLS_CERTDIR: ""
   script:
     - echo "Running Trivy scan for $SERVICE_NAME"
     - trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress $IMAGE_NAME:$VERSION
