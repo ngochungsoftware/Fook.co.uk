@@ -9,7 +9,7 @@
   script:
     - docker build -t $IMAGE_NAME:$VERSION $SERVICE_NAME
   rules:
-    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
 
 
 .trivy_scan_template:
@@ -25,4 +25,4 @@
         - "$SERVICE_NAME/**/*.java"
         - "$SERVICE_NAME/**/*.kt"
         - "$SERVICE_NAME/**/*.xml"
-    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'

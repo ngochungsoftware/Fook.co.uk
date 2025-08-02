@@ -2,43 +2,43 @@ sonarqube_product_scan:
   extends: .sonarqube_scan_template
   variables:
     SERVICE_NAME: "product-service"
-    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/product-service"
 
 truffle_product_scan:
   extends: .truffle_scan_template
   variables:
     SERVICE_NAME: "product-service"
-    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/product-service"
 
 semgrep_product_scan:
   extends: .semgrep_scan_template
   variables:
     SERVICE_NAME: "product-service"
-    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/product-service"
 
 owasp_dep_check_product:
   extends: .owasp_dep_check_template
   variables:
     SERVICE_NAME: "product-service"
-    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/product-service"
 
 build_product:
   extends: .build_template
   variables:
     SERVICE_NAME: "product-service"
-    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/product-service"
     VERSION: "v1.0.0"
 
 trivy_product_scan:
   extends: .trivy_scan_template
   variables:
     SERVICE_NAME: "product-service"
-    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/product-service"
     VERSION: "v1.0.0"
 
 release_product:
   extends: .release_template
   variables:
     SERVICE_NAME: "product-service"
-    IMAGE_NAME: "registry.gitlab.com/NguyenTuTrung/product-service"
+    IMAGE_NAME: "registry.gitlab.com/nguyentutrung/product-service"
     VERSION: "v1.0.0"
