@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from '../header/header.component';
 import { HeroComponent } from '../hero/hero.component';
@@ -9,6 +9,7 @@ import { FooterComponent } from '../footer/footer.component';
 import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
 import { ProductComponent } from '../product/product.component';
+import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-home',
@@ -24,11 +25,15 @@ import { ProductComponent } from '../product/product.component';
   templateUrl: './home.component.html',
   styleUrl: './home.component.css'
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
   title = 'Chewy Junior';
 
   products: Product[] = [];
   featuredProducts: Product[] = [];
+
+  // ✅ Thêm debounce mechanism
+  private addToCartSubject = new Subject<{ product: any, quantity: number }>();
+  private destroy$ = new Subject<void>();
 
   newsItems: NewsItem[] = [
     {
@@ -57,7 +62,7 @@ export class HomeComponent implements OnInit {
     },
     {
       id: 4,
-      title: '💥TOP 6 SET BEST SELLER BẠN NHẤT ĐỊNH PHẢI THỬ😍😍😍',
+      title: '��TOP 6 SET BEST SELLER BẠN NHẤT ĐỊNH PHẢI THỬ😍😍😍',
       author: 'admin',
       date: '10 Tháng Sáu, 2020',
       excerpt: 'Khám phá 6 bộ sản phẩm bán chạy nhất mà bạn không thể bỏ qua. Đặt hàng ngay để nhận ưu đãi đặc biệt.',
@@ -72,6 +77,12 @@ export class HomeComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadProducts();
+    this.setupAddToCartDebounce();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   loadProducts(): void {
@@ -81,10 +92,31 @@ export class HomeComponent implements OnInit {
       this.featuredProducts = products.slice(0, 6);
     });
   }
-  handleAddToCart(event: { product: any, quantity: number }) {
-    console.log('Add to cart:', event.product.skuCode, 'Quantity:', event.quantity);
-    // Gọi hàm addToCart(skuCode, quantity) từ service
+
+  // ✅ Thêm debounce mechanism
+  private setupAddToCartDebounce(): void {
+    this.addToCartSubject.pipe(
+      debounceTime(300), // Debounce 300ms
+      distinctUntilChanged((prev, curr) => 
+        prev.product.skuCode === curr.product.skuCode && 
+        prev.quantity === curr.quantity
+      ),
+      takeUntil(this.destroy$)
+    ).subscribe(event => {
+      this.processAddToCart(event);
+    });
+  }
+
+  // ✅ Tách logic xử lý ra method riêng
+  private processAddToCart(event: { product: any, quantity: number }): void {
+    console.log('🔄 Processing add to cart:', event.product.skuCode, 'Quantity:', event.quantity);
     this.cartService.addToCart(event.product.skuCode, event.quantity);
+  }
+
+  handleAddToCart(event: { product: any, quantity: number }) {
+    console.log('📝 HomeComponent: Add to cart event received:', event.product.skuCode, 'Quantity:', event.quantity);
+    // ✅ Sử dụng debounce mechanism
+    this.addToCartSubject.next(event);
   }
 
   addToWishlist(product: Product): void {

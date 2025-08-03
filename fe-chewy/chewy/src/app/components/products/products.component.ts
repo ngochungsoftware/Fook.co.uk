@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -7,6 +7,7 @@ import { CartService } from '../../services/cart.service';
 import { ProductComponent } from '../product/product.component';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
+import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-products',
@@ -15,7 +16,7 @@ import { FooterComponent } from '../footer/footer.component';
   templateUrl: './products.component.html',
   styleUrl: './products.component.css'
 })
-export class ProductsComponent implements OnInit {
+export class ProductsComponent implements OnInit, OnDestroy {
   products: Product[] = [];
   filteredProducts: Product[] = [];
   categories: string[] = [];
@@ -23,6 +24,10 @@ export class ProductsComponent implements OnInit {
   searchQuery: string = '';
   loading: boolean = true;
   error: string | null = null;
+
+  // ✅ Thêm debounce mechanism
+  private addToCartSubject = new Subject<{ skuCode: string; quantity: number; product: Product }>();
+  private destroy$ = new Subject<void>();
 
   constructor(
     private productService: ProductService,
@@ -33,6 +38,7 @@ export class ProductsComponent implements OnInit {
   ngOnInit(): void {
     this.loadProducts();
     this.loadCategories();
+    this.setupAddToCartDebounce();
     
     // Subscribe to loading and error states
     this.productService.getLoadingState().subscribe(loading => {
@@ -42,6 +48,11 @@ export class ProductsComponent implements OnInit {
     this.productService.getErrorState().subscribe(error => {
       this.error = error;
     });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   loadProducts(): void {
@@ -66,6 +77,27 @@ export class ProductsComponent implements OnInit {
     this.productService.getCategories().subscribe(categories => {
       this.categories = categories;
     });
+  }
+
+  // ✅ Thêm debounce mechanism
+  private setupAddToCartDebounce(): void {
+    this.addToCartSubject.pipe(
+      debounceTime(300), // Debounce 300ms
+      distinctUntilChanged((prev, curr) => 
+        prev.skuCode === curr.skuCode && 
+        prev.quantity === curr.quantity
+      ),
+      takeUntil(this.destroy$)
+    ).subscribe(event => {
+      this.processAddToCart(event);
+    });
+  }
+
+  // ✅ Tách logic xử lý ra method riêng
+  private processAddToCart(event: { skuCode: string; quantity: number; product: Product }): void {
+    console.log('🔄 Processing add to cart from products page:', event.skuCode, 'Quantity:', event.quantity);
+    this.cartService.addToCart(event.skuCode, event.quantity);
+    console.log(`✅ Added ${event.quantity}x ${event.product.name} to cart`);
   }
 
   onCategoryChange(category: string): void {
@@ -106,13 +138,10 @@ export class ProductsComponent implements OnInit {
   }
 
   onAddToCart(event: { skuCode: string; quantity: number; product: Product }) {
-    console.log('🛒 ProductsComponent: Adding to cart:', event);
+    console.log('📝 ProductsComponent: Add to cart event received:', event.skuCode, 'Quantity:', event.quantity);
     
-    // Call the cart service to add the item
-    this.cartService.addToCart(event.skuCode, event.quantity);
-    
-    // Show success message (you can implement a toast service later)
-    console.log(`✅ Added ${event.quantity}x ${event.product.name} to cart`);
+    // ✅ Sử dụng debounce mechanism
+    this.addToCartSubject.next(event);
   }
 
   onAddToWishlist(product: Product): void {

@@ -22,7 +22,7 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    // Helper method to get sessionId from cookie
+    // Helper method to get sesse dơnionId from cookie
     private String getOrCreateSessionId(HttpServletRequest request, HttpServletResponse response) {
         if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {

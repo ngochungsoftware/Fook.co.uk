@@ -1,0 +1,180 @@
+<!-- Checkout Page -->
+<div class="app-container">
+  <!-- Header Component -->
+  <app-header></app-header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="checkout-container">
+      
+      <!-- Success State -->
+      <div class="success-state" *ngIf="orderSuccess">
+        <div class="success-icon">🎉</div>
+        <h2>Order Placed Successfully!</h2>
+        <p class="order-number">Order Number: <strong>{{ orderNumber }}</strong></p>
+        <p>Thank you for your purchase. We'll process your order soon.</p>
+        <div class="success-actions">
+          <button class="continue-shopping-btn" (click)="continueShopping()">
+            Continue Shopping
+          </button>
+        </div>
+      </div>
+
+      <!-- Checkout Form -->
+      <div class="checkout-content" *ngIf="!orderSuccess">
+        <div class="checkout-header">
+          <h1>Checkout</h1>
+          <p class="cart-summary">{{ cartItems.length }} item(s) in your order</p>
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading-spinner" *ngIf="loading">
+          <div class="spinner"></div>
+          <p>Loading checkout...</p>
+        </div>
+
+        <!-- Error State -->
+        <div class="error-state" *ngIf="error && !loading">
+          <div class="error-icon">⚠️</div>
+          <h3>Oops! Something went wrong</h3>
+          <p>{{ error }}</p>
+          <button class="retry-btn" (click)="retryCheckout()" *ngIf="!isProcessing">
+            Try Again
+          </button>
+        </div>
+
+        <!-- Checkout Form -->
+        <div class="checkout-form-container" *ngIf="!loading && !error">
+          <div class="checkout-form">
+            <h3>Customer Information</h3>
+            
+            <form [formGroup]="checkoutForm" (ngSubmit)="onSubmit()">
+              <div class="form-group">
+                <label for="name">Full Name *</label>
+                <input 
+                  type="text" 
+                  id="name" 
+                  formControlName="name"
+                  placeholder="Enter your full name"
+                  [class.invalid]="name?.invalid && name?.touched"
+                  [disabled]="isProcessing">
+                <div class="error-message" *ngIf="name?.invalid && name?.touched">
+                  <span *ngIf="name?.errors?.['required']">Name is required</span>
+                  <span *ngIf="name?.errors?.['minlength']">Name must be at least 2 characters</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="phone">Phone Number *</label>
+                <input 
+                  type="tel" 
+                  id="phone" 
+                  formControlName="phone"
+                  placeholder="Enter your phone number (10-11 digits)"
+                  [class.invalid]="phone?.invalid && phone?.touched"
+                  [disabled]="isProcessing">
+                <div class="error-message" *ngIf="phone?.invalid && phone?.touched">
+                  <span *ngIf="phone?.errors?.['required']">Phone number is required</span>
+                  <span *ngIf="phone?.errors?.['pattern']">Please enter a valid phone number (10-11 digits)</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="address">Address *</label>
+                <textarea 
+                  id="address" 
+                  formControlName="address"
+                  placeholder="Enter your full address"
+                  rows="3"
+                  [class.invalid]="address?.invalid && address?.touched"
+                  [disabled]="isProcessing"></textarea>
+                <div class="error-message" *ngIf="address?.invalid && address?.touched">
+                  <span *ngIf="address?.errors?.['required']">Address is required</span>
+                  <span *ngIf="address?.errors?.['minlength']">Address must be at least 10 characters</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="city">City/Province *</label>
+                <input 
+                  type="text" 
+                  id="city" 
+                  formControlName="city"
+                  placeholder="Enter your city or province"
+                  [class.invalid]="city?.invalid && city?.touched"
+                  [disabled]="isProcessing">
+                <div class="error-message" *ngIf="city?.invalid && city?.touched">
+                  <span *ngIf="city?.errors?.['required']">City is required</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="notes">Order Notes (Optional)</label>
+                <textarea 
+                  id="notes" 
+                  formControlName="notes"
+                  placeholder="Any special instructions for your order"
+                  rows="3"
+                  [disabled]="isProcessing"></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="back-btn" (click)="backToCart()" [disabled]="isProcessing">
+                  Back to Cart
+                </button>
+                <button 
+                  type="submit" 
+                  class="place-order-btn"
+                  [disabled]="checkoutForm.invalid || isProcessing || cartItems.length === 0">
+                  <span *ngIf="!isProcessing">Place Order</span>
+                  <span *ngIf="isProcessing">
+                    <div class="spinner-small"></div>
+                    Processing...
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Order Summary -->
+          <div class="order-summary">
+            <h3>Order Summary</h3>
+            
+            <div class="order-items">
+              <div class="order-item" *ngFor="let item of cartItems">
+                <div class="item-info">
+                  <h4>{{ item.name }}</h4>
+                  <p class="item-category">{{ item.category }}</p>
+                </div>
+                <div class="item-quantity">
+                  <span>Qty: {{ item.quantity }}</span>
+                </div>
+                <div class="item-price">
+                  <span>${{ getItemTotal(item).toFixed(2) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="order-total">
+              <div class="total-row">
+                <span>Subtotal:</span>
+                <span>${{ cartTotal.toFixed(2) }}</span>
+              </div>
+              <div class="total-row">
+                <span>Shipping:</span>
+                <span>Free</span>
+              </div>
+              <div class="total-row final-total">
+                <span>Total:</span>
+                <span>${{ cartTotal.toFixed(2) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer Component -->
+  <app-footer></app-footer>
+</div> 

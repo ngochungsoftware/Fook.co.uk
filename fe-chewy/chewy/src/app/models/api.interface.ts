@@ -41,9 +41,10 @@ export interface OrderRequest {
 
 export interface CustomerInfoDto {
   name: string;
-  email: string;
-  phone: string;
-  address: string;
+  phone: string;          // Số điện thoại
+  address: string;        // Địa chỉ
+  city: string;           // Tỉnh/Thành phố
+  notes?: string;         // Ghi chú đơn hàng (tùy chọn)
 }
 
 export interface CartItemData {

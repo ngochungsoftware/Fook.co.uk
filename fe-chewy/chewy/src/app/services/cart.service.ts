@@ -1,335 +1,5 @@
-  // import { Injectable } from '@angular/core';
-  // import { BehaviorSubject, Observable, of, map, catchError } from 'rxjs';
-  // import { ApiService } from './api.service';
-  // import { CartItemData, CustomerInfoDto } from '../models/api.interface';
-
-  // export interface CartItem {
-  //   id: string;
-  //   name: string;
-  //   price: number;
-  //   image: string;
-  //   quantity: number;
-  //   category: string;
-  // }
-
-  // @Injectable({
-  //   providedIn: 'root'
-  // })
-  // export class CartService {
-  //   private cartItems: CartItem[] = [];
-  //   private cartSubject = new BehaviorSubject<CartItem[]>([]);
-  //   private loadingSubject = new BehaviorSubject<boolean>(false);
-  //   private errorSubject = new BehaviorSubject<string | null>(null);
-  //   private readonly CART_STORAGE_KEY = 'chewy_cart';
-  //   private sessionId: string;
-  //   private isCartLoaded = false; // Flag to track if cart has been loaded
-
-  //   constructor(private apiService: ApiService) {
-  //     this.sessionId = this.generateSessionId();
-  //     this.loadCartFromStorage();
-  //   }
-
-  //   // Generate a unique session ID for cart management
-  //   private generateSessionId(): string {
-  //     let sessionId = localStorage.getItem('chewy_session_id');
-  //     if (!sessionId) {
-  //       sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-  //       localStorage.setItem('chewy_session_id', sessionId);
-  //     }
-  //     return sessionId;
-  //   }
-
-  //   // Convert API CartItemData to frontend CartItem interface
-  //   private mapApiCartItemToCartItem(skuCode: string, apiCartItem: CartItemData): CartItem {
-  //     return {
-  //       id: skuCode, // Using SKU code as ID for now
-  //       name: apiCartItem.name,
-  //       price: apiCartItem.price,
-  //       image: 'assets/images/default-product.jpg', // Default image since API doesn't provide image
-  //       quantity: apiCartItem.quantity,
-  //       category: 'General' // Default category since API doesn't provide category
-  //     };
-  //   }
-
-  //   // Load cart from localStorage (fallback)
-  //   private loadCartFromStorage(): void {
-  //     const storedCart = localStorage.getItem(this.CART_STORAGE_KEY);
-  //     if (storedCart) {
-  //       this.cartItems = JSON.parse(storedCart);
-  //       this.cartSubject.next(this.cartItems);
-  //       this.isCartLoaded = true;
-  //     }
-  //   }
-
-  //   // Save cart to localStorage (fallback)
-  //   private saveCartToStorage(): void {
-  //     localStorage.setItem(this.CART_STORAGE_KEY, JSON.stringify(this.cartItems));
-  //   }
-
-  //   // Sync cart with backend (chỉ gọi khi thực sự cần thiết)
-  //   private syncCartWithBackend(): void {
-  //     console.log('🔄 Syncing cart with backend...');
-  //     this.loadingSubject.next(true);
-  //     this.errorSubject.next(null);
-
-  //     this.apiService.get<{ [key: string]: CartItemData }>(`/api/order/cart`).pipe(
-  //       map(apiCart => {
-  //         console.log('✅ Cart sync successful:', apiCart);
-  //         const cartItems: CartItem[] = [];
-  //         Object.keys(apiCart).forEach(skuCode => {
-  //           cartItems.push(this.mapApiCartItemToCartItem(skuCode, apiCart[skuCode]));
-  //         });
-  //         this.cartItems = cartItems;
-  //         this.cartSubject.next([...this.cartItems]);
-  //         this.saveCartToStorage();
-  //         this.loadingSubject.next(false);
-  //         this.isCartLoaded = true;
-  //         return cartItems;
-  //       }),
-  //       catchError(error => {
-  //         console.error('❌ Error syncing cart with backend:', error);
-  //         this.errorSubject.next(error.message);
-  //         this.loadingSubject.next(false);
-  //         // Fallback to local storage
-  //         return of(this.cartItems);
-  //       })
-  //     ).subscribe();
-  //   }
-
-  //   // Get cart items as observable (lazy loading)
-  //   getCartItems(): Observable<CartItem[]> {
-  //     // Chỉ sync nếu chưa load cart lần nào
-  //     if (!this.isCartLoaded) {
-  //       this.syncCartWithBackend();
-  //     }
-  //     return this.cartSubject.asObservable();
-  //   }
-
-  //   // Get current cart items
-  //   getCurrentCartItems(): CartItem[] {
-  //     return this.cartItems;
-  //   }
-
-  //   // Add item to cart
-  //   addToCart(skuCode: string, quantity: number = 1): void {
-  //     console.log('🛒 CartService: Adding to cart:', { skuCode, quantity });
-      
-  //     this.loadingSubject.next(true);
-  //     this.errorSubject.next(null);
-
-  //     const params = new URLSearchParams();
-  //     params.set('skuCode', skuCode);
-  //     params.set('quantity', quantity.toString());
-
-  //     console.log('🌐 API URL:', `/api/order/cart/add?${params.toString()}`);
-
-  //     this.apiService.post<string>(`/api/order/cart/add?${params.toString()}`, {}).pipe(
-  //       // ✅ FIXED: Add map operator to handle success response
-  //       map(response => {
-  //         console.log('✅ Added to cart successfully:', response);
-  //         this.loadingSubject.next(false);
-  //         this.isCartLoaded = false; // Force refresh on next get
-  //         return response;
-  //       }),
-  //       catchError(error => {
-  //         console.error('❌ Error adding to cart:', error);
-  //         this.errorSubject.next(error.message);
-  //         this.loadingSubject.next(false);
-
-  //         // Fallback to local storage
-  //         const existingItem = this.cartItems.find(item => item.id === skuCode);
-  //         if (existingItem) {
-  //           existingItem.quantity += quantity;
-  //         } else {
-  //           this.cartItems.push({
-  //             id: skuCode,
-  //             name: `Product ${skuCode}`,
-  //             price: 0,
-  //             image: 'assets/images/default-product.jpg',
-  //             quantity: quantity,
-  //             category: 'General'
-  //           });
-  //         }
-  //         this.updateCart();
-  //         return of('Added to local cart');
-  //       })
-  //     ).subscribe({
-  //       next: (response) => {
-  //         console.log('✅ Subscribe success:', response);
-  //       },
-  //       error: (error) => {
-  //         console.error('❌ Subscribe error:', error);
-  //       }
-  //     });
-  //   }
-
-  //   // Update item quantity
-  //   updateQuantity(skuCode: string, quantity: number): void {
-  //     console.log('📝 Updating quantity:', skuCode, 'to:', quantity);
-  //     this.loadingSubject.next(true);
-  //     this.errorSubject.next(null);
-
-  //     const params = new URLSearchParams();
-  //     params.set('skuCode', skuCode);
-  //     params.set('quantity', quantity.toString());
-
-  //     this.apiService.put<string>(`/api/order/cart/update?${params.toString()}`, {}).pipe(
-  //       catchError(error => {
-  //         console.error('❌ Error updating cart item:', error);
-  //         this.errorSubject.next(error.message);
-  //         this.loadingSubject.next(false);
-
-  //         // Fallback to local storage
-  //         const item = this.cartItems.find(item => item.id === skuCode);
-  //         if (item) {
-  //           if (quantity <= 0) {
-  //             this.removeFromCart(skuCode);
-  //           } else {
-  //             item.quantity = quantity;
-  //             this.updateCart();
-  //           }
-  //         }
-  //         return of('Updated local cart');
-  //       })
-  //     ).subscribe(response => {
-  //       console.log('✅ Updated quantity successfully:', response);
-  //       this.loadingSubject.next(false);
-  //       // Không gọi syncCartWithBackend() ở đây nữa
-  //       // Chỉ invalidate cart để sync lần tiếp theo khi cần
-  //       this.isCartLoaded = false;
-  //     });
-  //   }
-
-  //   // Remove item from cart
-  //   removeFromCart(skuCode: string): void {
-  //     console.log('🗑️ Removing from cart:', skuCode);
-  //     this.loadingSubject.next(true);
-  //     this.errorSubject.next(null);
-
-  //     const params = new URLSearchParams();
-  //     params.set('skuCode', skuCode);
-
-  //     this.apiService.delete<string>(`/api/order/cart/remove?${params.toString()}`).pipe(
-  //       catchError(error => {
-  //         console.error('❌ Error removing from cart:', error);
-  //         this.errorSubject.next(error.message);
-  //         this.loadingSubject.next(false);
-
-  //         // Fallback to local storage
-  //         this.cartItems = this.cartItems.filter(item => item.id !== skuCode);
-  //         this.updateCart();
-  //         return of('Removed from local cart');
-  //       })
-  //     ).subscribe(response => {
-  //       console.log('✅ Removed from cart successfully:', response);
-  //       this.loadingSubject.next(false);
-  //       // Không gọi syncCartWithBackend() ở đây nữa
-  //       // Chỉ invalidate cart để sync lần tiếp theo khi cần
-  //       this.isCartLoaded = false;
-  //     });
-  //   }
-
-  //   // Clear cart
-  //   clearCart(): void {
-  //     console.log('🧹 Clearing cart...');
-  //     this.loadingSubject.next(true);
-  //     this.errorSubject.next(null);
-
-  //     this.apiService.delete<string>(`/api/order/cart/clear`).pipe(
-  //       map(response => {
-  //         console.log('✅ Cart cleared successfully:', response);
-  //         this.cartItems = [];
-  //         this.cartSubject.next([...this.cartItems]);
-  //         this.saveCartToStorage();
-  //         this.loadingSubject.next(false);
-  //         this.isCartLoaded = true;
-  //         return response;
-  //       }),
-  //       catchError(error => {
-  //         console.error('❌ Error clearing cart:', error);
-  //         this.errorSubject.next(error.message);
-  //         this.loadingSubject.next(false);
-
-  //         // Fallback to local storage
-  //         this.cartItems = [];
-  //         this.updateCart();
-  //         return of('Cleared local cart');
-  //       })
-  //     ).subscribe();
-  //   }
-
-  //     // Get cart total (với local fallback)
-  //   getCartTotal(): Observable<number> {
-  //     return this.apiService.get<number>(`/api/order/cart`).pipe(
-  //       catchError(error => {
-  //         console.error('❌ Error getting cart total:', error);
-  //         // Fallback to local calculation
-  //         const localTotal = this.cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
-  //         return of(localTotal);
-  //       })
-  //     );
-  //   }
-
-
-  //   // Get cart item count (với local fallback)
-  //   getCartItemCount(): Observable<number> {
-  //     return this.apiService.get<number>(`/api/order/cart/count`).pipe(
-  //       catchError(error => {
-  //         console.error('❌ Error getting cart count:', error);
-  //         // Fallback to local calculation
-  //         const localCount = this.cartItems.reduce((count, item) => count + item.quantity, 0);
-  //         return of(localCount);
-  //       })
-  //     );
-  //   }
-
-  //   // Get cart item count (local only - không gọi API)
-  //   getLocalCartItemCount(): number {
-  //     return this.cartItems.reduce((count, item) => count + item.quantity, 0);
-  //   }
-
-  //   // Get cart total (local only - không gọi API)
-  //   getLocalCartTotal(): number {
-  //     return this.cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
-  //   }
-
-  //   // Checkout cart
-  //   checkoutCart(customerInfo: CustomerInfoDto): Observable<string> {
-  //     console.log('💳 Checking out cart...');
-  //     return this.apiService.post<string>(`/api/order/checkout?sessionId=${this.sessionId}`, customerInfo);
-  //   }
-
-  //   // Manual refresh cart (chỉ gọi khi thực sự cần)
-  //   refreshCart(): void {
-  //     console.log('🔄 Manual cart refresh requested');
-  //     this.isCartLoaded = false;
-  //     this.syncCartWithBackend();
-  //   }
-
-  //   // Update cart and notify subscribers (for local fallback)
-  //   private updateCart(): void {
-  //     this.saveCartToStorage();
-  //     this.cartSubject.next([...this.cartItems]);
-  //   }
-
-  //   // Observable getters for loading and error states
-  //   getLoadingState(): Observable<boolean> {
-  //     return this.loadingSubject.asObservable();
-  //   }
-
-  //   getErrorState(): Observable<string | null> {
-  //     return this.errorSubject.asObservable();
-  //   }
-
-  //   // Reset error state
-  //   clearError(): void {
-  //     this.errorSubject.next(null);
-  //   }
-  // }
-
-
-  import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of, map, catchError } from 'rxjs';
+import { Injectable } from '@angular/core';
+import { BehaviorSubject, Observable, of, map, catchError, throwError } from 'rxjs';
 import { ApiService } from './api.service';
 import { CartItemData, CustomerInfoDto } from '../models/api.interface';
 
@@ -352,13 +22,18 @@ export class CartService {
   private errorSubject = new BehaviorSubject<string | null>(null);
   private readonly CART_STORAGE_KEY = 'chewy_cart';
   private sessionId: string;
-  private isCartLoaded = false;
+  private isCartLoaded = false; // Flag to track if cart has been loaded
+  
+  // ✅ Thêm mechanism chống duplicate requests
+  private pendingAddToCartRequests = new Map<string, Observable<string>>();
+  private pendingRemoveFromCartRequests = new Map<string, Observable<string>>();
 
   constructor(private apiService: ApiService) {
     this.sessionId = this.generateSessionId();
     this.loadCartFromStorage();
   }
 
+  // Generate a unique session ID for cart management
   private generateSessionId(): string {
     let sessionId = localStorage.getItem('chewy_session_id');
     if (!sessionId) {
@@ -368,17 +43,19 @@ export class CartService {
     return sessionId;
   }
 
+  // Convert API CartItemData to frontend CartItem interface
   private mapApiCartItemToCartItem(skuCode: string, apiCartItem: CartItemData): CartItem {
     return {
-      id: skuCode,
+      id: skuCode, // Using SKU code as ID for now
       name: apiCartItem.name,
       price: apiCartItem.price,
-      image: 'assets/images/default-product.jpg',
+      image: 'assets/images/default-product.jpg', // Default image since API doesn't provide image
       quantity: apiCartItem.quantity,
-      category: 'General'
+      category: 'General' // Default category since API doesn't provide category
     };
   }
 
+  // Load cart from localStorage (fallback)
   private loadCartFromStorage(): void {
     const storedCart = localStorage.getItem(this.CART_STORAGE_KEY);
     if (storedCart) {
@@ -388,16 +65,18 @@ export class CartService {
     }
   }
 
+  // Save cart to localStorage (fallback)
   private saveCartToStorage(): void {
     localStorage.setItem(this.CART_STORAGE_KEY, JSON.stringify(this.cartItems));
   }
 
+  // Sync cart with backend (chỉ gọi khi thực sự cần thiết)
   private syncCartWithBackend(): void {
     console.log('🔄 Syncing cart with backend...');
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 
-    this.apiService.get<{ [key: string]: CartItemData }>(`/api/order/cart?sessionId=${this.sessionId}`).pipe(
+    this.apiService.get<{ [key: string]: CartItemData }>(`/api/order/cart`).pipe(
       map(apiCart => {
         console.log('✅ Cart sync successful:', apiCart);
         const cartItems: CartItem[] = [];
@@ -415,11 +94,13 @@ export class CartService {
         console.error('❌ Error syncing cart with backend:', error);
         this.errorSubject.next(error.message);
         this.loadingSubject.next(false);
+        // Fallback to local storage
         return of(this.cartItems);
       })
     ).subscribe();
   }
 
+  // Get cart items as observable (lazy loading)
   getCartItems(): Observable<CartItem[]> {
     if (!this.isCartLoaded) {
       this.syncCartWithBackend();
@@ -428,32 +109,44 @@ export class CartService {
   }
 
   getCurrentCartItems(): CartItem[] {
-    return this.cartItems;
+    return [...this.cartItems];
   }
 
+  // ✅ Thêm mechanism chống duplicate requests
   addToCart(skuCode: string, quantity: number = 1): void {
     console.log('🛒 CartService: Adding to cart:', { skuCode, quantity });
+    
+    // ✅ Kiểm tra nếu đã có request pending cho cùng SKU
+    if (this.pendingAddToCartRequests.has(skuCode)) {
+      console.log('⚠️ Pending request exists for SKU:', skuCode);
+      return;
+    }
+
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 
     const params = new URLSearchParams();
     params.set('skuCode', skuCode);
     params.set('quantity', quantity.toString());
-    params.set('sessionId', this.sessionId);
 
     console.log('🌐 API URL:', `/api/order/cart/add?${params.toString()}`);
 
-    this.apiService.post<string>(`/api/order/cart/add?${params.toString()}`, {}).pipe(
+    // ✅ Sử dụng postText để xử lý text response từ backend
+    const request = this.apiService.postText(`/api/order/cart/add?${params.toString()}`, {}).pipe(
       map(response => {
         console.log('✅ Added to cart successfully:', response);
         this.loadingSubject.next(false);
         this.isCartLoaded = false;
+        // ✅ Xóa request khỏi Map sau khi hoàn thành
+        this.pendingAddToCartRequests.delete(skuCode);
         return response;
       }),
       catchError(error => {
         console.error('❌ Error adding to cart:', error);
         this.errorSubject.next(error.message);
         this.loadingSubject.next(false);
+        // ✅ Xóa request khỏi Map sau khi lỗi
+        this.pendingAddToCartRequests.delete(skuCode);
 
         const existingItem = this.cartItems.find(item => item.id === skuCode);
         if (existingItem) {
@@ -471,7 +164,12 @@ export class CartService {
         this.updateCart();
         return of('Added to local cart');
       })
-    ).subscribe({
+    );
+
+    // ✅ Lưu request vào Map
+    this.pendingAddToCartRequests.set(skuCode, request);
+
+    request.subscribe({
       next: (response) => {
         console.log('✅ Subscribe success:', response);
       },
@@ -489,9 +187,9 @@ export class CartService {
     const params = new URLSearchParams();
     params.set('skuCode', skuCode);
     params.set('quantity', quantity.toString());
-    params.set('sessionId', this.sessionId);
 
-    this.apiService.put<string>(`/api/order/cart/update?${params.toString()}`, {}).pipe(
+    // ✅ Sử dụng putText để xử lý text response từ backend
+    this.apiService.putText(`/api/order/cart/update?${params.toString()}`, {}).pipe(
       catchError(error => {
         console.error('❌ Error updating cart item:', error);
         this.errorSubject.next(error.message);
@@ -522,22 +220,50 @@ export class CartService {
 
     const params = new URLSearchParams();
     params.set('skuCode', skuCode);
-    params.set('sessionId', this.sessionId);
 
-    this.apiService.delete<string>(`/api/order/cart/remove?${params.toString()}`).pipe(
+    // ✅ Kiểm tra nếu đã có request pending cho cùng SKU
+    if (this.pendingRemoveFromCartRequests.has(skuCode)) {
+      console.log('⚠️ Pending request exists for SKU:', skuCode);
+      return;
+    }
+
+    // ✅ Sử dụng deleteText để xử lý text response từ backend
+    const request = this.apiService.deleteText(`/api/order/cart/remove?${params.toString()}`).pipe(
+      map(response => {
+        console.log('✅ Removed from cart successfully:', response);
+        // ✅ Xóa item khỏi local cart khi thành công
+        this.cartItems = this.cartItems.filter(item => item.id !== skuCode);
+        this.updateCart();
+        this.loadingSubject.next(false);
+        this.isCartLoaded = false;
+        // ✅ Xóa request khỏi Map sau khi hoàn thành
+        this.pendingRemoveFromCartRequests.delete(skuCode);
+        return response;
+      }),
       catchError(error => {
         console.error('❌ Error removing from cart:', error);
         this.errorSubject.next(error.message);
         this.loadingSubject.next(false);
+        // ✅ Xóa request khỏi Map sau khi lỗi
+        this.pendingRemoveFromCartRequests.delete(skuCode);
 
+        // ✅ Fallback: Xóa item khỏi local cart khi có lỗi
         this.cartItems = this.cartItems.filter(item => item.id !== skuCode);
         this.updateCart();
         return of('Removed from local cart');
       })
-    ).subscribe(response => {
-      console.log('✅ Removed from cart successfully:', response);
-      this.loadingSubject.next(false);
-      this.isCartLoaded = false;
+    );
+
+    // ✅ Lưu request vào Map
+    this.pendingRemoveFromCartRequests.set(skuCode, request);
+
+    request.subscribe({
+      next: (response) => {
+        console.log('✅ Subscribe success:', response);
+      },
+      error: (error) => {
+        console.error('❌ Subscribe error:', error);
+      }
     });
   }
 
@@ -546,7 +272,8 @@ export class CartService {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 
-    this.apiService.delete<string>(`/api/order/cart/clear?sessionId=${this.sessionId}`).pipe(
+    // ✅ Sử dụng deleteText để xử lý text response từ backend
+    this.apiService.deleteText(`/api/order/cart/clear`).pipe(
       map(response => {
         console.log('✅ Cart cleared successfully:', response);
         this.cartItems = [];
@@ -569,7 +296,7 @@ export class CartService {
   }
 
   getCartTotal(): Observable<number> {
-    return this.apiService.get<number>(`/api/order/cart/total?sessionId=${this.sessionId}`).pipe(
+    return this.apiService.get<number>(`/api/order/cart/total`).pipe(
       catchError(error => {
         console.error('❌ Error getting cart total:', error);
         const localTotal = this.cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
@@ -579,7 +306,7 @@ export class CartService {
   }
 
   getCartItemCount(): Observable<number> {
-    return this.apiService.get<number>(`/api/order/cart/count?sessionId=${this.sessionId}`).pipe(
+    return this.apiService.get<number>(`/api/order/cart/count`).pipe(
       catchError(error => {
         console.error('❌ Error getting cart count:', error);
         const localCount = this.cartItems.reduce((count, item) => count + item.quantity, 0);
@@ -596,9 +323,47 @@ export class CartService {
     return this.cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
   }
 
-  checkoutCart(customerInfo: CustomerInfoDto): Observable<string> {
+  // ✅ Sử dụng any thay vì string để tránh JSON parsing error
+  checkoutCart(customerInfo: CustomerInfoDto): Observable<any> {
     console.log('💳 Checking out cart...');
-    return this.apiService.post<string>(`/api/order/checkout?sessionId=${this.sessionId}`, customerInfo);
+    console.log('📤 Sending customer info:', JSON.stringify(customerInfo, null, 2));
+    
+    // ✅ Đảm bảo gửi đúng format object, không phải array
+    const requestBody = {
+      name: customerInfo.name?.trim() || '',
+      phone: customerInfo.phone?.trim() || '',
+      address: customerInfo.address?.trim() || '',
+      city: customerInfo.city?.trim() || '',
+      notes: customerInfo.notes?.trim() || ''
+    };
+    
+    console.log('📤 Request body:', JSON.stringify(requestBody, null, 2));
+    console.log('📤 Request body type:', typeof requestBody);
+    console.log('📤 Is array:', Array.isArray(requestBody));
+    
+    // ✅ Sử dụng post thay vì postText để xử lý JSON response
+    return this.apiService.post<any>(`/api/order/checkout`, requestBody).pipe(
+      map(response => {
+        console.log('✅ Checkout response:', response);
+        // ✅ Trả về response dưới dạng object để frontend dễ xử lý
+        return {
+          success: true,
+          message: typeof response === 'string' ? response : JSON.stringify(response),
+          orderNumber: typeof response === 'string' && response.includes('ORDER-') ? response : 'ORDER-' + Date.now()
+        };
+      }),
+      catchError(error => {
+        console.error('❌ Checkout error:', error);
+        console.error('❌ Error details:', JSON.stringify(error, null, 2));
+        
+        // ✅ Trả về error object để frontend xử lý
+        return throwError(() => ({
+          success: false,
+          message: error.error || error.message || 'Checkout failed',
+          error: error
+        }));
+      })
+    );
   }
 
   refreshCart(): void {

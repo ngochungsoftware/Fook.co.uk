@@ -16,19 +16,39 @@ export class ProductComponent {
   @Output() addToCart = new EventEmitter<{ skuCode: string; quantity: number; product: Product }>();
 
   quantity: number = 1;
+  
+  // ✅ Thêm click protection - public để sử dụng trong template
+  public isProcessing = false;
 
   // ✅ Không inject CartService nữa - chỉ emit event
   constructor() {}
 
   onAddToCart(): void {
+    // ✅ Kiểm tra nếu đang xử lý thì bỏ qua
+    if (this.isProcessing) {
+      console.log('⚠️ Add to cart already in progress, ignoring click');
+      return;
+    }
+
     console.log('🎯 ProductComponent onAddToCart:', this.product.skuCode);
     
-    // ✅ Chỉ emit event - không gọi service
-    this.addToCart.emit({ 
-      skuCode: this.product.skuCode,
-      quantity: this.quantity,
-      product: this.product 
-    });
+    // ✅ Set processing flag
+    this.isProcessing = true;
+    
+    // ✅ Thêm delay nhỏ để tránh multiple clicks
+    setTimeout(() => {
+      // ✅ Chỉ emit event - không gọi service
+      this.addToCart.emit({ 
+        skuCode: this.product.skuCode,
+        quantity: this.quantity,
+        product: this.product 
+      });
+      
+      // ✅ Reset processing flag sau delay
+      setTimeout(() => {
+        this.isProcessing = false;
+      }, 100);
+    }, 100);
   }
 
   onAddToWishlist(): void {

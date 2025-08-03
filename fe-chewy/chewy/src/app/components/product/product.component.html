@@ -47,10 +47,10 @@
     
     <button class="add-to-cart-btn" 
             (click)="onAddToCart()" 
-            [disabled]="product.stock === 0"
-            [class.disabled]="product.stock === 0">
+            [disabled]="product.stock === 0 || isProcessing"
+            [class.disabled]="product.stock === 0 || isProcessing">
       <i class="cart-icon">🛒</i>
-      {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+      {{ product.stock > 0 ? (isProcessing ? 'Adding...' : 'Add to Cart') : 'Out of Stock' }}
     </button>
   </div>
 </div> 

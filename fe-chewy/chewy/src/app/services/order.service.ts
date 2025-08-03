@@ -39,9 +39,9 @@ export class OrderService {
     );
   }
 
-  // Checkout cart with customer information
-  checkoutCart(sessionId: string, customerInfo: CustomerInfoDto): Observable<string> {
-    return this.apiService.post<string>(`/api/order/checkout?sessionId=${sessionId}`, customerInfo).pipe(
+  // Checkout cart with customer information - Backend uses cookies for session management
+  checkoutCart(customerInfo: CustomerInfoDto): Observable<string> {
+    return this.apiService.post<string>('/api/order/checkout', customerInfo).pipe(
       catchError(error => {
         console.error('Error during checkout:', error);
         return of('Error during checkout: ' + error.message);
