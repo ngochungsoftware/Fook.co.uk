@@ -1,24 +1,24 @@
-# stages:
-#   - build 
-#   - test
-#   - clean_code_scan
-#   - security_scan
-#   - security_scan_image
-#   - release
-
-# include:
-#   - local: ci/templates/build-template.yaml
-#   - local: ci/templates/scan-template.yaml
-#   - local: ci/templates/release-template.yaml
-#   - local: notification-service/notification-service.yml
-#   - local: product-service/product-service.yml
-#   - local: order-service/order-service.yml
-#   - local: inventory-service/inventory-service.yml
-
 stages:
+  - build 
   - test
+  - clean_code_scan
+  - security_scan
+  - security_scan_image
+  - release
 
-wsl-test:
-  stage: test
-  script:
-    - echo "Hello from WSL"
+include:
+  - local: ci/templates/build-template.yaml
+  - local: ci/templates/scan-template.yaml
+  - local: ci/templates/release-template.yaml
+  - local: notification-service/notification-service.yml
+  - local: product-service/product-service.yml
+  - local: order-service/order-service.yml
+  - local: inventory-service/inventory-service.yml
+
+# stages:
+#   - test
+
+# wsl-test:
+#   stage: test
+#   script:
+#     - echo "Hello from WSL"
