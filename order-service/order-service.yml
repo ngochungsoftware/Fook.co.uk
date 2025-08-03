@@ -27,12 +27,18 @@ build_order:
   variables:
     SERVICE_NAME: "order-service"
     IMAGE_NAME: "nguyentutrung/order-service"
-    VERSION: "v1.0.0"
+    VERSION: "v1.0.1"
 
+security_scan_image_order:
+  extends: .security_scan_image_template
+  variables:
+    SERVICE_NAME: "order-service"
+    IMAGE_NAME: "nguyentutrung/order-service"
+    VERSION: "v1.0.1"
 
 release_order:
   extends: .release_template
   variables:
     SERVICE_NAME: "order-service"
     IMAGE_NAME: "nguyentutrung/order-service"
-    VERSION: "v1.0.0"
+    VERSION: "v1.0.1"

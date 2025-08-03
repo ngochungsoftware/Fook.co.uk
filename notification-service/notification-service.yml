@@ -27,11 +27,18 @@ build_notification:
   variables:
     SERVICE_NAME: "notification-service"
     IMAGE_NAME: "nguyentutrung/notification-service"
-    VERSION: "v1.0.0"
+    VERSION: "v1.0.1"
+
+security_scan_image_notification:
+  extends: .security_scan_image_template
+  variables:
+    SERVICE_NAME: "notification-service"
+    IMAGE_NAME: "nguyentutrung/notification-service"
+    VERSION: "v1.0.1"
 
 release_notification:
   extends: .release_template
   variables:
     SERVICE_NAME: "notification-service"
     IMAGE_NAME: "nguyentutrung/notification-service"
-    VERSION: "v1.0.0"
+    VERSION: "v1.0.1"

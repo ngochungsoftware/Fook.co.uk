@@ -3,7 +3,6 @@
   script:
     - cd $SERVICE_NAME
     - docker build -t $IMAGE_NAME:$VERSION .
-    - trivy image --severity HIGH,CRITICAL --exit-code 1 --no-progress $IMAGE_NAME:$VERSION || true
   rules:
   #
     - changes:

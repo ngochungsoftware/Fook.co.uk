@@ -27,11 +27,18 @@ build_inventory:
   variables:
     SERVICE_NAME: "inventory-service"
     IMAGE_NAME: "nguyentutrung/inventory-service"
-    VERSION: "v1.0.0"
-#
+    VERSION: "v1.0.1"
+
+security_scan_image_inventory:
+  extends: .security_scan_image_template
+  variables:
+    SERVICE_NAME: "inventory-service"
+    IMAGE_NAME: "nguyentutrung/inventory-service"
+    VERSION: "v1.0.1"
+
 release_inventory:
   extends: .release_template
   variables:
     SERVICE_NAME: "inventory-service"
     IMAGE_NAME: "nguyentutrung/inventory-service"
-    VERSION: "v1.0.0"
+    VERSION: "v1.0.1"

@@ -27,11 +27,18 @@ build_product:
   variables:
     SERVICE_NAME: "product-service"
     IMAGE_NAME: "nguyentutrung/product-service"
-    VERSION: "v1.0.0"
+    VERSION: "v1.0.1"
+
+security_scan_image_product:
+  extends: .security_scan_image_template
+  variables:
+    SERVICE_NAME: "product-service"
+    IMAGE_NAME: "nguyentutrung/product-service"
+    VERSION: "v1.0.1"
 
 release_product:
   extends: .release_template
   variables:
     SERVICE_NAME: "product-service"
     IMAGE_NAME: "nguyentutrung/product-service"
-    VERSION: "v1.0.0"
+    VERSION: "v1.0.1"

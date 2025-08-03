@@ -62,5 +62,17 @@
         - "$SERVICE_NAME/**/*.kt"
         - "$SERVICE_NAME/**/*.xml"
     - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
+  
+.security_scan_image_template:
+  stage: security_scan_image
+  script:
+    - echo "Running security scan on Docker image for $SERVICE_NAME"
+    - trivy image --severity HIGH,CRITICAL --exit-code 1 --no-progress $IMAGE_NAME:$VERSION || true
+  rules:
+    - changes:
+        - "$SERVICE_NAME/**/*.java"
+        - "$SERVICE_NAME/**/*.kt"
+        - "$SERVICE_NAME/**/*.xml"
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^bugfix\//'
 
 
