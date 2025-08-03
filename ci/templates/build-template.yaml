@@ -2,8 +2,6 @@
   stage: build
   script:
     - cd $SERVICE_NAME
-    - user=$(whoami) 
-    - groups $user
     - docker build -t $IMAGE_NAME:$VERSION .
     - trivy image --severity HIGH,CRITICAL --exit-code 1 --no-progress $IMAGE_NAME:$VERSION || true
   rules:
