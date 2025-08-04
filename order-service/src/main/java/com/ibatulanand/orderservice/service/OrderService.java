@@ -7,6 +7,8 @@ import com.ibatulanand.orderservice.dto.OrderRequest;
 import com.ibatulanand.orderservice.model.Order;
 import com.ibatulanand.orderservice.model.OrderLineItems;
 import com.ibatulanand.orderservice.repository.OrderRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +16,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.core.ParameterizedTypeReference;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -228,22 +231,77 @@ public class OrderService {
     }
 
     private int getAvailableInventory(String skuCode) {
-        Map<String, Object> response = webClientBuilder.build()
-                .get()
-                .uri("http://inventory-service:8080/api/inventory?skuCode=" + skuCode)
-                .retrieve()
-                .bodyToMono(Map.class)
-                .block();
+        try {
+            String responseStr = webClientBuilder.build()
+                    .get()
+                    .uri("http://inventory-service:8080/api/inventory?skuCode=" + skuCode)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
 
-        if (response == null || !Boolean.TRUE.equals(response.get("success"))) {
+            if (responseStr == null || responseStr.trim().isEmpty()) {
+                throw new IllegalArgumentException("Inventory service unavailable for SKU: " + skuCode);
+            }
+
+            // Parse JSON manually để xử lý array
+            ObjectMapper objectMapper = new ObjectMapper();
+            JsonNode node = objectMapper.readTree(responseStr);
+
+            // Nếu là array, tìm item với SKU tương ứng
+            if (node.isArray()) {
+                for (JsonNode item : node) {
+                    if (skuCode.equals(item.get("skuCode").asText())) {
+                        return item.get("quantity").asInt();
+                    }
+                }
+                throw new IllegalArgumentException("SKU not found in inventory: " + skuCode);
+            }
+
+            throw new IllegalArgumentException("Invalid response format from inventory service");
+
+        } catch (Exception e) {
+            log.error("Failed to get inventory for SKU: {}, Error: {}", skuCode, e.getMessage());
             throw new IllegalArgumentException("Inventory service unavailable for SKU: " + skuCode);
         }
-        Object qtyObj = response.get("quantity");
-        if (qtyObj instanceof Number) {
-            return ((Number) qtyObj).intValue();
-        }
-        throw new IllegalArgumentException("Invalid inventory quantity for SKU: " + skuCode);
     }
+
+//    private int getAvailableInventory(String skuCode) {
+//        try {
+//            String responseStr = webClientBuilder.build()
+//                    .get()
+//                    .uri("http://inventory-service:8080/api/inventory?skuCode=" + skuCode)
+//                    .retrieve()
+//                    .bodyToMono(String.class)
+//                    .block();
+//
+//            if (responseStr == null || responseStr.trim().isEmpty()) {
+//                throw new IllegalArgumentException("Inventory service unavailable for SKU: " + skuCode);
+//            }
+//
+//            // Parse JSON manually để xử lý cả Array và Object
+//            ObjectMapper objectMapper = new ObjectMapper();
+//            JsonNode node = objectMapper.readTree(responseStr);
+//
+//            // Nếu là array, lấy phần tử đầu tiên
+//            if (node.isArray() && node.size() > 0) {
+//                node = node.get(0);
+//            }
+//
+//            if (!node.has("success") || !node.get("success").asBoolean()) {
+//                throw new IllegalArgumentException("Inventory service unavailable for SKU: " + skuCode);
+//            }
+//
+//            if (!node.has("quantity")) {
+//                throw new IllegalArgumentException("Missing quantity for SKU: " + skuCode);
+//            }
+//
+//            return node.get("quantity").asInt();
+//
+//        } catch (Exception e) {
+//            log.error("Failed to get inventory for SKU: {}, Error: {}", skuCode, e.getMessage());
+//            throw new IllegalArgumentException("Inventory service unavailable for SKU: " + skuCode);
+//        }
+//    }
 
     private BigDecimal getProductPrice(String skuCode) {
         try {

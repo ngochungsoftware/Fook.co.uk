@@ -4,6 +4,7 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } 
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CartService, CartItem } from '../../services/cart.service';
+import { ToastService } from '../../services/toast.service';
 import { CustomerInfoDto } from '../../models/api.interface';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
@@ -23,12 +24,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   isProcessing: boolean = false;
   orderSuccess: boolean = false;
   orderNumber: string = '';
-  
+
   checkoutForm: FormGroup;
   private subscriptions: Subscription[] = [];
 
   constructor(
     private cartService: CartService,
+    private toastService: ToastService,
     private router: Router,
     private fb: FormBuilder
   ) {
@@ -47,6 +49,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.cartService.getCartItems().subscribe(items => {
         this.cartItems = items;
         if (items.length === 0) {
+          this.toastService.warning('Giỏ hàng trống. Vui lòng thêm sản phẩm trước khi thanh toán.');
           this.router.navigate(['/cart']);
         }
       })
@@ -70,6 +73,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.subscriptions.push(
       this.cartService.getErrorState().subscribe(error => {
         this.error = error;
+        if (error) {
+          this.toastService.error(error);
+        }
       })
     );
   }
@@ -83,89 +89,64 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.isProcessing = true;
       this.error = null;
 
+      console.log('🔍 Form submission started');
+      console.log('📝 Form valid:', this.checkoutForm.valid);
+      console.log('📝 Form value:', this.checkoutForm.value);
+
       try {
         // ✅ Validation và format dữ liệu trước khi gửi
         const customerInfo: CustomerInfoDto = this.validateAndFormatCustomerInfo();
 
         console.log('💳 Processing checkout:', customerInfo);
-        console.log('💳 JSON stringified:', JSON.stringify(customerInfo));
 
-        this.cartService.checkoutCart(customerInfo).subscribe({
-          next: (response) => {
-            console.log('✅ Checkout successful:', response);
-            
-            // ✅ Xử lý response mới từ CartService
-            if (response && response.success) {
-              this.orderSuccess = true;
-              this.orderNumber = response.orderNumber || response.message || 'ORDER-' + Date.now();
-            } else {
-              // Fallback cho response cũ
-              this.orderSuccess = true;
-              if (typeof response === 'string') {
-                this.orderNumber = response;
-              } else if (response && typeof response === 'object') {
-                this.orderNumber = response.orderNumber || response.message || 'ORDER-' + Date.now();
-              } else {
-                this.orderNumber = 'ORDER-' + Date.now();
-              }
-            }
-            
-            this.isProcessing = false;
-            
-            // Clear cart after successful checkout
-            setTimeout(() => {
-              this.cartService.clearCart();
-            }, 2000);
-          },
-          error: (error) => {
-            console.error('❌ Checkout failed:', error);
-            
-            // ✅ Xử lý error object mới từ CartService
-            let errorMessage = 'Checkout failed. Please try again.';
-            if (error && error.success === false) {
-              errorMessage = error.message;
-            } else if (error.error) {
-              errorMessage = error.error;
-            } else if (error.message) {
-              errorMessage = error.message;
-            } else if (typeof error === 'string') {
-              errorMessage = error;
-            }
-            
-            this.error = errorMessage;
-            this.isProcessing = false;
-          }
-        });
+        // ✅ Sử dụng CartService để checkout
+        this.processCheckoutWithCartService(customerInfo);
       } catch (validationError) {
         console.error('❌ Validation error:', validationError);
-        this.error = validationError instanceof Error ? validationError.message : 'Invalid form data';
+        const errorMessage = validationError instanceof Error ? validationError.message : 'Invalid form data';
+        this.error = errorMessage;
+        this.toastService.error(errorMessage);
         this.isProcessing = false;
+      }
+    } else {
+      console.log('❌ Form is invalid or processing');
+      console.log('📝 Form valid:', this.checkoutForm.valid);
+      console.log('📝 Form errors:', this.checkoutForm.errors);
+      console.log('📝 Is processing:', this.isProcessing);
+      
+      if (!this.checkoutForm.valid) {
+        this.toastService.warning('Vui lòng kiểm tra lại thông tin trong form.');
       }
     }
   }
 
-  // ✅ Method mới để validation và format dữ liệu
+  // ✅ Improved validation and formatting method
   private validateAndFormatCustomerInfo(): CustomerInfoDto {
+    console.log('🔍 Starting validation and formatting...');
+
     const name = this.checkoutForm.get('name')?.value?.trim() || '';
     const phone = this.checkoutForm.get('phone')?.value?.trim() || '';
     const address = this.checkoutForm.get('address')?.value?.trim() || '';
     const city = this.checkoutForm.get('city')?.value?.trim() || '';
     const notes = this.checkoutForm.get('notes')?.value?.trim() || '';
 
-    // ✅ Validation bổ sung
+    console.log('📝 Form values:', { name, phone, address, city, notes });
+
+    // ✅ Enhanced validation for Vietnamese names and addresses
     if (!name || name.length < 2) {
-      throw new Error('Name must be at least 2 characters');
+      throw new Error('Tên phải có ít nhất 2 ký tự');
     }
     if (!phone || phone.length < 10) {
-      throw new Error('Phone number must be at least 10 digits');
+      throw new Error('Số điện thoại phải có ít nhất 10 chữ số');
     }
     if (!address || address.length < 10) {
-      throw new Error('Address must be at least 10 characters');
+      throw new Error('Địa chỉ phải có ít nhất 10 ký tự');
     }
     if (!city || city.length < 2) {
-      throw new Error('City must be at least 2 characters');
+      throw new Error('Tỉnh/Thành phố phải có ít nhất 2 ký tự');
     }
 
+    // ✅ Format customer info according to your provided structure
     const customerInfo: CustomerInfoDto = {
       name: name,
       phone: phone,
@@ -175,7 +156,132 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     };
 
     console.log('✅ Validated customer info:', customerInfo);
+    console.log('✅ Customer info type:', typeof customerInfo);
+    console.log('✅ Is array:', Array.isArray(customerInfo));
+    console.log('✅ JSON stringified:', JSON.stringify(customerInfo, null, 2));
+
+    // ✅ Double check - đảm bảo không phải array
+    if (Array.isArray(customerInfo)) {
+      console.error('❌ CRITICAL ERROR: Customer info is an array!');
+      throw new Error('Customer info cannot be an array');
+    }
+
     return customerInfo;
+  }
+
+  // ✅ Process checkout using CartService
+  private processCheckoutWithCartService(customerInfo: CustomerInfoDto): void {
+    console.log('💳 Processing checkout with CartService...');
+    this.toastService.info('Đang xử lý đơn hàng...');
+
+    this.cartService.directCheckout(customerInfo).subscribe({
+      next: (response) => {
+        console.log('✅ Checkout success:', response);
+        this.orderSuccess = true;
+        this.orderNumber = response.orderNumber || 'ORDER-' + Date.now();
+        this.isProcessing = false;
+
+        this.toastService.success(`Đặt hàng thành công! Mã đơn hàng: ${this.orderNumber}`);
+
+        // Clear cart after successful checkout
+        setTimeout(() => {
+          this.cartService.clearCart();
+          this.toastService.info('Đã xóa giỏ hàng sau khi đặt hàng thành công.');
+        }, 2000);
+      },
+      error: (error) => {
+        console.error('❌ Checkout error:', error);
+        const errorMessage = this.getErrorMessage(error);
+        this.error = errorMessage;
+        this.toastService.error(errorMessage);
+        this.isProcessing = false;
+      }
+    });
+  }
+
+  // ✅ Improved error message handling
+  private getErrorMessage(error: any): string {
+    if (typeof error === 'string') {
+      return error;
+    }
+    
+    if (error?.message) {
+      return error.message;
+    }
+    
+    if (error?.error?.message) {
+      return error.error.message;
+    }
+    
+    if (error?.status === 400) {
+      return 'Thông tin đơn hàng không hợp lệ. Vui lòng kiểm tra lại.';
+    }
+    
+    if (error?.status === 404) {
+      return 'Không tìm thấy giỏ hàng. Vui lòng thử lại.';
+    }
+    
+    if (error?.status === 500) {
+      return 'Lỗi server. Vui lòng thử lại sau.';
+    }
+    
+    return 'Thanh toán thất bại. Vui lòng thử lại.';
+  }
+
+  // ✅ Test method for the specific customer info format
+  testCheckoutWithProvidedData(): void {
+    console.log('🧪 Testing checkout with provided customer data...');
+
+    // ✅ Use the exact format provided by the user
+    const testCustomerInfo: CustomerInfoDto = {
+      name: "Nguyễn Tử Trung",
+      phone: "1234567890",
+      address: "Hà Nội",
+      city: "Cầu Giấy",
+      notes: "Giao hàng buổi chiều"
+    };
+
+    console.log('📤 Test customer info:', testCustomerInfo);
+    console.log('📤 Test customer info type:', typeof testCustomerInfo);
+    console.log('📤 Is array:', Array.isArray(testCustomerInfo));
+    console.log('📤 JSON stringified:', JSON.stringify(testCustomerInfo, null, 2));
+
+    // ✅ Double check - đảm bảo không phải array
+    if (Array.isArray(testCustomerInfo)) {
+      console.error('❌ CRITICAL ERROR: Test customer info is an array!');
+      this.error = 'Test customer info cannot be an array';
+      this.toastService.error('Test customer info cannot be an array');
+      return;
+    }
+
+    this.isProcessing = true;
+    this.error = null;
+    this.toastService.info('Đang test với dữ liệu mẫu...');
+
+    // ✅ Test với CartService
+    this.cartService.directCheckout(testCustomerInfo).subscribe({
+      next: (response) => {
+        console.log('✅ Test checkout success:', response);
+        this.orderSuccess = true;
+        this.orderNumber = response.orderNumber || 'ORDER-' + Date.now();
+        this.isProcessing = false;
+
+        this.toastService.success(`Test thành công! Mã đơn hàng: ${this.orderNumber}`);
+
+        // Clear cart after successful checkout
+        setTimeout(() => {
+          this.cartService.clearCart();
+          this.toastService.info('Đã xóa giỏ hàng sau khi test thành công.');
+        }, 2000);
+      },
+      error: (error) => {
+        console.error('❌ Test checkout error:', error);
+        const errorMessage = this.getErrorMessage(error);
+        this.error = errorMessage;
+        this.toastService.error(errorMessage);
+        this.isProcessing = false;
+      }
+    });
   }
 
   getItemTotal(item: CartItem): number {
@@ -192,6 +298,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   retryCheckout(): void {
     this.error = null;
+    this.isProcessing = false;
+    this.toastService.info('Đang thử lại...');
     this.onSubmit();
   }
 
@@ -201,4 +309,4 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   get address() { return this.checkoutForm.get('address'); }
   get city() { return this.checkoutForm.get('city'); }
   get notes() { return this.checkoutForm.get('notes'); }
-} 
+}

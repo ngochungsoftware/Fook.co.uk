@@ -23,7 +23,7 @@ export class CartService {
   private readonly CART_STORAGE_KEY = 'chewy_cart';
   private sessionId: string;
   private isCartLoaded = false; // Flag to track if cart has been loaded
-  
+
   // ✅ Thêm mechanism chống duplicate requests
   private pendingAddToCartRequests = new Map<string, Observable<string>>();
   private pendingRemoveFromCartRequests = new Map<string, Observable<string>>();
@@ -115,7 +115,7 @@ export class CartService {
   // ✅ Thêm mechanism chống duplicate requests
   addToCart(skuCode: string, quantity: number = 1): void {
     console.log('🛒 CartService: Adding to cart:', { skuCode, quantity });
-    
+
     // ✅ Kiểm tra nếu đã có request pending cho cùng SKU
     if (this.pendingAddToCartRequests.has(skuCode)) {
       console.log('⚠️ Pending request exists for SKU:', skuCode);
@@ -323,12 +323,12 @@ export class CartService {
     return this.cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
   }
 
-  // ✅ Sử dụng any thay vì string để tránh JSON parsing error
+  // ✅ Improved checkout method with better error handling
   checkoutCart(customerInfo: CustomerInfoDto): Observable<any> {
     console.log('💳 Checking out cart...');
-    console.log('📤 Sending customer info:', JSON.stringify(customerInfo, null, 2));
-    
-    // ✅ Đảm bảo gửi đúng format object, không phải array
+    console.log('📤 Customer info:', customerInfo);
+
+    // ✅ Validate and format customer info
     const requestBody = {
       name: customerInfo.name?.trim() || '',
       phone: customerInfo.phone?.trim() || '',
@@ -336,40 +336,113 @@ export class CartService {
       city: customerInfo.city?.trim() || '',
       notes: customerInfo.notes?.trim() || ''
     };
-    
+
+    // ✅ Validate required fields
+    if (!requestBody.name || !requestBody.phone || !requestBody.address || !requestBody.city) {
+      return throwError(() => new Error('Missing required customer information'));
+    }
+
     console.log('📤 Request body:', JSON.stringify(requestBody, null, 2));
     console.log('📤 Request body type:', typeof requestBody);
     console.log('📤 Is array:', Array.isArray(requestBody));
-    
-    // ✅ Sử dụng post thay vì postText để xử lý JSON response
-    return this.apiService.post<any>(`/api/order/checkout`, requestBody).pipe(
-      map(response => {
-        console.log('✅ Checkout response:', response);
-        // ✅ Trả về response dưới dạng object để frontend dễ xử lý
-        return {
-          success: true,
-          message: typeof response === 'string' ? response : JSON.stringify(response),
-          orderNumber: typeof response === 'string' && response.includes('ORDER-') ? response : 'ORDER-' + Date.now()
-        };
-      }),
-      catchError(error => {
-        console.error('❌ Checkout error:', error);
-        console.error('❌ Error details:', JSON.stringify(error, null, 2));
-        
-        // ✅ Trả về error object để frontend xử lý
-        return throwError(() => ({
+
+    // ✅ Đảm bảo gửi đúng format object, không phải array
+    if (Array.isArray(requestBody)) {
+      console.error('❌ CRITICAL ERROR: Request body is an array!');
+      return throwError(() => new Error('Request body cannot be an array'));
+    }
+
+    // ✅ Sử dụng XMLHttpRequest để đảm bảo format đúng
+    return new Observable(observer => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${this.apiService['baseUrl']}/api/order/checkout`, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.withCredentials = true;
+
+      xhr.onload = function() {
+        if (xhr.status === 200) {
+          console.log('✅ XMLHttpRequest success:', xhr.responseText);
+          observer.next({
+            success: true,
+            message: xhr.responseText,
+            orderNumber: xhr.responseText.includes('ORDER-') ? xhr.responseText : 'ORDER-' + Date.now()
+          });
+          observer.complete();
+        } else {
+          console.error('❌ XMLHttpRequest error:', xhr.status, xhr.responseText);
+          observer.error({
+            success: false,
+            message: xhr.responseText || 'Checkout failed',
+            error: { status: xhr.status, response: xhr.responseText }
+          });
+        }
+      };
+
+      xhr.onerror = function() {
+        console.error('❌ XMLHttpRequest network error');
+        observer.error({
           success: false,
-          message: error.error || error.message || 'Checkout failed',
-          error: error
-        }));
-      })
-    );
+          message: 'Network error',
+          error: 'Network error'
+        });
+      };
+
+      const jsonData = JSON.stringify(requestBody);
+      console.log('📤 XMLHttpRequest sending:', jsonData);
+      xhr.send(jsonData);
+    });
   }
 
   refreshCart(): void {
     console.log('🔄 Manual cart refresh requested');
     this.isCartLoaded = false;
     this.syncCartWithBackend();
+  }
+
+  // ✅ Direct checkout method bypassing ApiService
+  directCheckout(customerInfo: CustomerInfoDto): Observable<any> {
+    console.log('💳 Direct checkout with customer info:', customerInfo);
+
+    return new Observable(observer => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${this.apiService['baseUrl']}/api/order/checkout`, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.withCredentials = true;
+
+      xhr.onload = function() {
+        if (xhr.status === 200) {
+          console.log('✅ Direct checkout success:', xhr.responseText);
+          observer.next({
+            success: true,
+            message: xhr.responseText,
+            orderNumber: xhr.responseText.includes('ORDER-') ? xhr.responseText : 'ORDER-' + Date.now()
+          });
+          observer.complete();
+        } else {
+          console.error('❌ Direct checkout error:', xhr.status, xhr.responseText);
+          observer.error({
+            success: false,
+            message: xhr.responseText || 'Checkout failed',
+            error: { status: xhr.status, response: xhr.responseText }
+          });
+        }
+      };
+
+      xhr.onerror = function() {
+        console.error('❌ Direct checkout network error');
+        observer.error({
+          success: false,
+          message: 'Network error',
+          error: 'Network error'
+        });
+      };
+
+      const jsonData = JSON.stringify(customerInfo);
+      console.log('📤 Direct checkout sending:', jsonData);
+      xhr.send(jsonData);
+    });
   }
 
   private updateCart(): void {

@@ -1,24 +1,28 @@
 package com.ibatulanand.orderservice.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ibatulanand.orderservice.dto.CustomerInfoDto;
-import com.ibatulanand.orderservice.dto.OrderRequest;
 import com.ibatulanand.orderservice.model.Order;
 import com.ibatulanand.orderservice.service.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/order")
 @RequiredArgsConstructor
 public class OrderController {
+
+
+    private static final Logger log = LoggerFactory.getLogger(OrderController.class);
 
     private final OrderService orderService;
 
@@ -137,21 +141,56 @@ public class OrderController {
 
     // =================== CHECKOUT ===================
 
-    @PostMapping("/checkout")
-    public ResponseEntity<String> checkoutCart(HttpServletRequest request,
-                                               HttpServletResponse response,
-                                               @RequestBody CustomerInfoDto customerInfo) {
-        try {
-            String sessionId = getOrCreateSessionId(request, response);
-            if (sessionId == null) {
-                return ResponseEntity.badRequest().body("Session ID not found in cookies.");
-            }
-            String result = orderService.checkoutCart(sessionId, customerInfo);
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
-    }
+   @PostMapping("/checkout")
+   public ResponseEntity<String> checkoutCart(HttpServletRequest request,
+                                              HttpServletResponse response,
+                                              @RequestBody CustomerInfoDto customerInfo) {
+       try {
+           String sessionId = getOrCreateSessionId(request, response);
+           if (sessionId == null) {
+               return ResponseEntity.badRequest().body("Session ID not found in cookies.");
+           }
+           String result = orderService.checkoutCart(sessionId, customerInfo);
+           return ResponseEntity.ok(result);
+       } catch (Exception e) {
+           return ResponseEntity.badRequest().body(e.getMessage());
+       }
+   }
+
+
+    // @PostMapping("/checkout")
+    // public ResponseEntity<String> checkoutCart(HttpServletRequest request,
+    //                                            HttpServletResponse response,
+    //                                            @RequestBody String rawJson) { // Nhận raw JSON trước
+    //     try {
+    //         // Log dữ liệu thực tế
+    //         log.info("Raw JSON received: {}", rawJson);
+
+    //         // Parse thủ công
+    //         ObjectMapper objectMapper = new ObjectMapper();
+    //         CustomerInfoDto customerInfo;
+
+    //         JsonNode node = objectMapper.readTree(rawJson);
+    //         if (node.isArray() && node.size() > 0) {
+    //             // Nếu là array, lấy phần tử đầu tiên
+    //             customerInfo = objectMapper.treeToValue(node.get(0), CustomerInfoDto.class);
+    //         } else {
+    //             // Nếu là object
+    //             customerInfo = objectMapper.treeToValue(node, CustomerInfoDto.class);
+    //         }
+
+    //         String sessionId = getOrCreateSessionId(request, response);
+    //         if (sessionId == null) {
+    //             return ResponseEntity.badRequest().body("Session ID not found in cookies.");
+    //         }
+
+    //         String result = orderService.checkoutCart(sessionId, customerInfo);
+    //         return ResponseEntity.ok(result);
+    //     } catch (Exception e) {
+    //         log.error("Checkout error: ", e);
+    //         return ResponseEntity.badRequest().body(e.getMessage());
+    //     }
+    // }
 
     @GetMapping("/{orderId}")
     public ResponseEntity<Order> getOrderById(@PathVariable Long orderId) {
