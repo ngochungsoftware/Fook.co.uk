@@ -39,7 +39,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     {
       id: 1,
       title: 'CẢNH BÁO GIẢ MẠO THƯƠNG HIỆU CHEWY JUNIOR',
-      author: 'Le Gam',
+      author: 'Le Hung',
       date: '2 Tháng Sáu, 2023',
       excerpt: 'Cảnh báo về các sản phẩm giả mạo thương hiệu Chewy Junior trên thị trường. Hãy mua hàng chính hãng để đảm bảo chất lượng và an toàn.',
       image: 'assets/images/pexels-rajesh-tp-749235-1633525.jpg'
@@ -47,7 +47,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     {
       id: 2,
       title: '💥💥💥ƯU ĐÃI 10% BÁNH SỰ KIỆN MỪNG NGÀY BÁO CHÍ VIỆT NAM‼️‼️',
-      author: 'Le Gam',
+      author: 'Le Hung',
       date: '19 Tháng Sáu, 2020',
       excerpt: 'Chương trình ưu đãi đặc biệt nhân dịp kỷ niệm ngày Báo chí Việt Nam. Giảm giá 10% cho tất cả các loại bánh kem.',
       image: 'assets/images/pexels-janetrangdoan-1099680.jpg'
@@ -55,7 +55,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     {
       id: 3,
       title: '💥💥💥𝐇𝐀𝐏𝐏𝐘 𝐖𝐄𝐃𝐍𝐄𝐒𝐃𝐀𝐘‼️',
-      author: 'admin',
+      author: 'Tu Trung',
       date: '12 Tháng Sáu, 2020',
       excerpt: 'Chúc mừng ngày thứ Tư với những ưu đãi hấp dẫn từ Chewy Junior. Mua 2 tặng 1 cho tất cả bánh mini.',
       image: 'assets/images/pexels-robinstickel-70497.jpg'

@@ -63,4 +63,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
   goToHome(): void {
     this.router.navigate(['/home']);
   }
+
+  goToRecruitment(): void {
+    this.router.navigate(['/recruitment']);
+  }
 }
