@@ -1,8 +1,8 @@
 /* Checkout Container */
 .checkout-container {
-  max-width: 1200px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 2rem 1.25rem;
 }
 
 /* Success State */
@@ -57,8 +57,8 @@
 
 /* Checkout Header */
 .checkout-header {
-  text-align: center;
-  margin-bottom: 3rem;
+  text-align: left;
+  margin-bottom: 2rem;
 }
 
 .checkout-header h1 {
@@ -72,90 +72,21 @@
   font-size: 1.1rem;
 }
 
-/* Progress Indicator */
-.checkout-progress {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 3rem;
-  padding: 2rem;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-}
-
-.progress-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
-  position: relative;
-}
-
-.progress-step:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 25px;
-  left: 50%;
-  width: 100%;
-  height: 2px;
-  background: #e0e0e0;
-  z-index: 1;
-}
-
-.progress-step.active:not(:last-child)::after {
-  background: #667eea;
-}
-
-.step-number {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: #e0e0e0;
-  color: #666;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 1.2rem;
-  margin-bottom: 0.5rem;
-  position: relative;
-  z-index: 2;
-  transition: all 0.3s ease;
-}
-
-.progress-step.active .step-number {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  transform: scale(1.1);
-}
-
-.step-label {
-  font-size: 0.9rem;
-  color: #666;
-  text-align: center;
-  font-weight: 500;
-}
-
-.progress-step.active .step-label {
-  color: #667eea;
-  font-weight: 600;
-}
 
 /* Checkout Form Container */
 .checkout-form-container {
   display: grid;
-  grid-template-columns: 1fr 400px;
-  gap: 3rem;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 1.5rem;
   align-items: start;
 }
 
 /* Checkout Form */
 .checkout-form {
   background: white;
-  padding: 2rem;
+  padding: 1.5rem;
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
 .checkout-form h3 {
@@ -165,6 +96,8 @@
   border-bottom: 2px solid #f0f0f0;
   padding-bottom: 1rem;
 }
+
+/* payment/delivery UI removed */
 
 /* Form Groups */
 .form-group {
@@ -179,7 +112,8 @@
 }
 
 .form-group input,
-.form-group textarea {
+.form-group textarea,
+.form-group select {
   width: 100%;
   padding: 1rem;
   border: 2px solid #e0e0e0;
@@ -190,21 +124,36 @@
 }
 
 .form-group input:focus,
-.form-group textarea:focus {
+.form-group textarea:focus,
+.form-group select:focus {
   outline: none;
   border-color: #667eea;
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
 .form-group input.invalid,
-.form-group textarea.invalid {
+.form-group textarea.invalid,
+.form-group select.invalid {
   border-color: #e74c3c;
 }
 
 .form-group input:disabled,
-.form-group textarea:disabled {
+.form-group textarea:disabled,
+.form-group select:disabled {
   background-color: #f8f9fa;
   cursor: not-allowed;
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
 }
 
 .error-message {
@@ -274,31 +223,7 @@
   transform: none;
 }
 
-/* Test Button */
-.test-btn {
-  background: #28a745;
-  color: white;
-  border: none;
-  padding: 1rem 2rem;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  flex: 1;
-}
-
-.test-btn:hover:not(:disabled) {
-  background: #218838;
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
-}
-
-.test-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
+/* removed test button styles */
 
 /* Small Spinner for Button */
 .spinner-small {
@@ -313,11 +238,12 @@
 /* Order Summary */
 .order-summary {
   background: white;
-  padding: 2rem;
+  padding: 1.25rem 1.5rem;
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   position: sticky;
-  top: 2rem;
+  top: 1.25rem;
+  min-width: 320px;
 }
 
 .order-summary h3 {
@@ -328,16 +254,19 @@
   padding-bottom: 1rem;
 }
 
+/* voucher UI removed */
+
 /* Order Items */
 .order-items {
   margin-bottom: 2rem;
 }
 
 .order-item {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr 100px 60px 120px;
   align-items: center;
-  padding: 1rem 0;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -345,27 +274,67 @@
   border-bottom: none;
 }
 
+.item-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.item-image {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #f7f7f7;
+}
+
+.item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .item-info h4 {
-  font-size: 1.1rem;
+  font-size: 1rem;
   color: #333;
-  margin-bottom: 0.25rem;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .item-category {
   color: #666;
-  font-size: 0.9rem;
-  margin: 0;
+  font-size: 0.85rem;
+  margin: 0.125rem 0 0 0;
 }
 
-.item-quantity {
+.item-middle {
   color: #666;
   font-size: 0.9rem;
 }
 
+.item-quantity {
+  color: #666;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
 .item-price {
-  font-weight: 600;
+  font-weight: 700;
   color: #333;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  text-align: right;
+}
+
+.unit-price {
+  color: #888;
+  font-size: 0.9rem;
+}
+
+.total-price {
+  font-size: 1.05rem;
 }
 
 /* Order Total */
@@ -383,12 +352,18 @@
 }
 
 .total-row.final-total {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 700;
   color: #333;
   border-top: 1px solid #f0f0f0;
   padding-top: 0.75rem;
   margin-top: 0.75rem;
+}
+
+.total-note {
+  margin-top: 0.5rem;
+  color: #777;
+  font-size: 0.9rem;
 }
 
 /* Security Notice */
@@ -487,12 +462,20 @@
     gap: 2rem;
   }
 
+  .form-row-2 {
+    grid-template-columns: 1fr;
+  }
+
   .order-summary {
     position: static;
   }
 
   .form-actions {
     flex-direction: column;
+  }
+
+  .form-row-3 {
+    grid-template-columns: 1fr;
   }
 
   .checkout-header h1 {
@@ -539,3 +522,4 @@
     text-align: center;
   }
 }
+/* removed large-screen layout for sub-sections */

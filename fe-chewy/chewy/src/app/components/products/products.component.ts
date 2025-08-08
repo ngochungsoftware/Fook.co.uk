@@ -8,6 +8,7 @@ import { ProductComponent } from '../product/product.component';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-products',
@@ -32,7 +33,8 @@ export class ProductsComponent implements OnInit, OnDestroy {
   constructor(
     private productService: ProductService,
     private cartService: CartService,
-    private router: Router
+    private router: Router,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -98,6 +100,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
     console.log('🔄 Processing add to cart from products page:', event.skuCode, 'Quantity:', event.quantity);
     this.cartService.addToCart(event.skuCode, event.quantity);
     console.log(`✅ Added ${event.quantity}x ${event.product.name} to cart`);
+    this.toastService.success(`Đã thêm ${event.quantity}x ${event.product.name} vào giỏ hàng`);
   }
 
   onCategoryChange(category: string): void {
@@ -150,5 +153,6 @@ export class ProductsComponent implements OnInit, OnDestroy {
 
   retryLoad(): void {
     this.loadProducts();
+    this.toastService.info('Đang tải lại danh sách sản phẩm...');
   }
 } 

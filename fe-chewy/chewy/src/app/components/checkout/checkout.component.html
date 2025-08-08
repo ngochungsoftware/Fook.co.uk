@@ -50,53 +50,40 @@
 
         <!-- Checkout Form -->
         <div class="checkout-form-container" *ngIf="!loading && !error">
-          <!-- Progress Indicator -->
-          <div class="checkout-progress">
-            <div class="progress-step active">
-              <div class="step-number">1</div>
-              <div class="step-label">Thông Tin Khách Hàng</div>
-            </div>
-            <div class="progress-step" [class.active]="isProcessing">
-              <div class="step-number">2</div>
-              <div class="step-label">Xử Lý Đơn Hàng</div>
-            </div>
-            <div class="progress-step" [class.active]="orderSuccess">
-              <div class="step-number">3</div>
-              <div class="step-label">Hoàn Thành</div>
-            </div>
-          </div>
+        
 
           <div class="checkout-form">
             <h3>Thông Tin Khách Hàng</h3>
 
             <form [formGroup]="checkoutForm" (ngSubmit)="onSubmit()">
-              <div class="form-group">
-                <label for="name">Họ và Tên *</label>
-                <input
-                  type="text"
-                  id="name"
-                  formControlName="name"
-                  placeholder="Nhập họ và tên đầy đủ"
-                  [class.invalid]="name?.invalid && name?.touched"
-                  [disabled]="isProcessing">
-                <div class="error-message" *ngIf="name?.invalid && name?.touched">
-                  <span *ngIf="name?.errors?.['required']">Tên là bắt buộc</span>
-                  <span *ngIf="name?.errors?.['minlength']">Tên phải có ít nhất 2 ký tự</span>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="name">Họ và Tên *</label>
+                  <input
+                    type="text"
+                    id="name"
+                    formControlName="name"
+                    placeholder="Nhập họ và tên đầy đủ"
+                    [class.invalid]="name?.invalid && name?.touched"
+                    [disabled]="isProcessing">
+                  <div class="error-message" *ngIf="name?.invalid && name?.touched">
+                    <span *ngIf="name?.errors?.['required']">Tên là bắt buộc</span>
+                    <span *ngIf="name?.errors?.['minlength']">Tên phải có ít nhất 2 ký tự</span>
+                  </div>
                 </div>
-              </div>
-
-              <div class="form-group">
-                <label for="phone">Số Điện Thoại *</label>
-                <input
-                  type="tel"
-                  id="phone"
-                  formControlName="phone"
-                  placeholder="Nhập số điện thoại (10-11 chữ số)"
-                  [class.invalid]="phone?.invalid && phone?.touched"
-                  [disabled]="isProcessing">
-                <div class="error-message" *ngIf="phone?.invalid && phone?.touched">
-                  <span *ngIf="phone?.errors?.['required']">Số điện thoại là bắt buộc</span>
-                  <span *ngIf="phone?.errors?.['pattern']">Vui lòng nhập số điện thoại hợp lệ (10-11 chữ số)</span>
+                <div class="form-group">
+                  <label for="phone">Số Điện Thoại *</label>
+                  <input
+                    type="tel"
+                    id="phone"
+                    formControlName="phone"
+                    placeholder="Nhập số điện thoại (10-11 chữ số)"
+                    [class.invalid]="phone?.invalid && phone?.touched"
+                    [disabled]="isProcessing">
+                  <div class="error-message" *ngIf="phone?.invalid && phone?.touched">
+                    <span *ngIf="phone?.errors?.['required']">Số điện thoại là bắt buộc</span>
+                    <span *ngIf="phone?.errors?.['pattern']">Vui lòng nhập số điện thoại hợp lệ (10-11 chữ số)</span>
+                  </div>
                 </div>
               </div>
 
@@ -147,19 +134,11 @@
                   type="submit"
                   class="place-order-btn"
                   [disabled]="checkoutForm.invalid || isProcessing || cartItems.length === 0">
-                  <span *ngIf="!isProcessing">Đặt Hàng</span>
+                  <span *ngIf="!isProcessing">Hoàn tất đơn hàng</span>
                   <span *ngIf="isProcessing">
                     <div class="spinner-small"></div>
                     Đang Xử Lý...
                   </span>
-                </button>
-                <!-- Test button for the provided customer data -->
-                <button
-                  type="button"
-                  class="test-btn"
-                  (click)="testCheckoutWithProvidedData()"
-                  [disabled]="isProcessing || cartItems.length === 0">
-                  <span>Test với dữ liệu mẫu</span>
                 </button>
               </div>
             </form>
@@ -169,24 +148,31 @@
           <div class="order-summary">
             <h3>Tóm Tắt Đơn Hàng</h3>
 
+            
+
             <div class="order-items">
               <div class="order-item" *ngFor="let item of cartItems">
-                <div class="item-info">
-                  <h4>{{ item.name }}</h4>
-                  <p class="item-category">{{ item.category }}</p>
+                <div class="item-left">
+                  <div class="item-image">
+                    <img [src]="item.image" [alt]="item.name" />
+                  </div>
+                  <div class="item-info">
+                    <h4 class="item-name">{{ item.name }}</h4>
+                    <p class="item-category">{{ item.category }}</p>
+                  </div>
+                </div>
+                <div class="item-middle">
+                  <span class="unit-price">${{ item.price.toFixed(2) }} / sp</span>
                 </div>
                 <div class="item-quantity">
-                  <span>Số lượng: {{ item.quantity }}</span>
-                </div>
-                <div class="item-price">
-                  <span>${{ getItemTotal(item).toFixed(2) }}</span>
+                  <span>x{{ item.quantity }}</span>
                 </div>
               </div>
             </div>
 
             <div class="order-total">
               <div class="total-row">
-                <span>Tạm tính:</span>
+                <span>Tạm tính ({{ cartItems.length }} sản phẩm):</span>
                 <span>${{ cartTotal.toFixed(2) }}</span>
               </div>
               <div class="total-row">
@@ -196,6 +182,9 @@
               <div class="total-row final-total">
                 <span>Tổng cộng:</span>
                 <span>${{ cartTotal.toFixed(2) }}</span>
+              </div>
+              <div class="total-note">
+                Giá đã bao gồm thuế nếu có. Miễn phí vận chuyển toàn quốc.
               </div>
             </div>
 

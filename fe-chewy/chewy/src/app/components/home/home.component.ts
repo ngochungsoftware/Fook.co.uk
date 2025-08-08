@@ -10,6 +10,7 @@ import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
 import { ProductComponent } from '../product/product.component';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-home',
@@ -72,7 +73,8 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   constructor(
     private productService: ProductService,
-    private cartService: CartService
+    private cartService: CartService,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -111,6 +113,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   private processAddToCart(event: { product: any, quantity: number }): void {
     console.log('🔄 Processing add to cart:', event.product.skuCode, 'Quantity:', event.quantity);
     this.cartService.addToCart(event.product.skuCode, event.quantity);
+    this.toastService.success(`Đã thêm ${event.quantity}x ${event.product.name} vào giỏ hàng`);
   }
 
   handleAddToCart(event: { product: any, quantity: number }) {

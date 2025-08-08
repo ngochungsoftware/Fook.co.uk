@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductService } from '../../services/product.service';
 import { Product } from '../../services/product.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-admin-products',
@@ -37,7 +38,10 @@ export class AdminProductsComponent implements OnInit {
     reviews: 0
   };
 
-  constructor(private productService: ProductService) { }
+  constructor(
+    private productService: ProductService,
+    private toastService: ToastService
+  ) { }
 
   ngOnInit(): void {
     this.loadProducts();
@@ -100,13 +104,13 @@ export class AdminProductsComponent implements OnInit {
   validateFile(file: File): boolean {
     // Check file type
     if (!file.type.startsWith('image/')) {
-      alert('Please select only image files.');
+      this.toastService.error('Vui lòng chọn đúng định dạng ảnh.');
       return false;
     }
     
     // Check file size (5MB limit)
     if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB.');
+      this.toastService.error('Kích thước file phải nhỏ hơn 5MB.');
       return false;
     }
     
@@ -135,14 +139,14 @@ export class AdminProductsComponent implements OnInit {
     // Validate required fields
     if (!this.newProduct.name || !this.newProduct.description || 
         this.newProduct.price <= 0 || this.newProduct.stock < 0) {
-      alert('Please fill in all required fields correctly.');
+      this.toastService.warning('Vui lòng điền đầy đủ các trường bắt buộc.');
       this.isSubmitting = false;
       return;
     }
 
     // Validate images
     if (this.selectedFiles.length === 0) {
-      alert('Please select at least one product image.');
+      this.toastService.warning('Vui lòng chọn ít nhất một ảnh sản phẩm.');
       this.isSubmitting = false;
       return;
     }
@@ -150,14 +154,14 @@ export class AdminProductsComponent implements OnInit {
     this.productService.addProduct(this.newProduct, this.selectedFiles).subscribe({
       next: (response) => {
         console.log('Product added successfully:', response);
-        alert('Product added successfully!');
+        this.toastService.success('Thêm sản phẩm thành công!');
         this.cancelEdit();
         this.loadProducts();
         this.isSubmitting = false;
       },
       error: (error) => {
         console.error('Error adding product:', error);
-        alert('Error adding product. Please try again.');
+        this.toastService.error('Thêm sản phẩm thất bại. Vui lòng thử lại.');
         this.isSubmitting = false;
       }
     });
@@ -174,7 +178,7 @@ export class AdminProductsComponent implements OnInit {
     // Validate required fields
     if (!this.selectedProduct.name || !this.selectedProduct.description || 
         this.selectedProduct.price <= 0 || this.selectedProduct.stock < 0) {
-      alert('Please fill in all required fields correctly.');
+      this.toastService.warning('Vui lòng điền đầy đủ các trường bắt buộc.');
       this.isSubmitting = false;
       return;
     }
@@ -183,34 +187,36 @@ export class AdminProductsComponent implements OnInit {
     this.productService.updateProduct(productId, this.selectedProduct, this.selectedFiles).subscribe({
       next: (response) => {
         console.log('Product updated successfully:', response);
-        alert('Product updated successfully!');
+        this.toastService.success('Cập nhật sản phẩm thành công!');
         this.cancelEdit();
         this.loadProducts();
         this.isSubmitting = false;
       },
       error: (error) => {
         console.error('Error updating product:', error);
-        alert('Error updating product. Please try again.');
+        this.toastService.error('Cập nhật sản phẩm thất bại. Vui lòng thử lại.');
         this.isSubmitting = false;
       }
     });
   }
 
   deleteProduct(product: Product): void {
-    if (confirm(`Are you sure you want to delete "${product.name}"?`)) {
+    if (confirm(`Bạn có chắc muốn xóa "${product.name}"?`)) {
       const productId = product.id.toString();
       this.productService.deleteProduct(productId).subscribe({
         next: (response) => {
           console.log('Product deleted successfully:', response);
-          alert('Product deleted successfully!');
+          this.toastService.success('Xóa sản phẩm thành công!');
           this.products = this.products.filter(p => p.id !== product.id);
           this.searchProducts();
         },
         error: (error) => {
           console.error('Error deleting product:', error);
-          alert('Error deleting product. Please try again.');
+          this.toastService.error('Xóa sản phẩm thất bại. Vui lòng thử lại.');
         }
       });
+    } else {
+      this.toastService.info('Đã hủy xóa sản phẩm.');
     }
   }
 

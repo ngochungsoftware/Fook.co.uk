@@ -24,6 +24,28 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   isProcessing: boolean = false;
   orderSuccess: boolean = false;
   orderNumber: string = '';
+ 
+
+  // Location selects (demo data)
+  provinces: string[] = ['Hà Nội', 'Hồ Chí Minh', 'Đà Nẵng'];
+  districtsMap: Record<string, string[]> = {
+    'Hà Nội': ['Ba Đình', 'Cầu Giấy', 'Đống Đa'],
+    'Hồ Chí Minh': ['Quận 1', 'Quận 3', 'Gò Vấp'],
+    'Đà Nẵng': ['Hải Châu', 'Thanh Khê', 'Sơn Trà']
+  };
+  wardsMap: Record<string, string[]> = {
+    'Ba Đình': ['Phúc Xá', 'Trúc Bạch', 'Vĩnh Phúc'],
+    'Cầu Giấy': ['Dịch Vọng', 'Nghĩa Tân', 'Yên Hòa'],
+    'Đống Đa': ['Cát Linh', 'Hàng Bột', 'Khâm Thiên'],
+    'Quận 1': ['Bến Nghé', 'Bến Thành', 'Cầu Ông Lãnh'],
+    'Quận 3': ['Võ Thị Sáu', 'Phường 7', 'Phường 8'],
+    'Gò Vấp': ['Phường 1', 'Phường 3', 'Phường 5'],
+    'Hải Châu': ['Hải Châu 1', 'Hải Châu 2', 'Thạch Thang'],
+    'Thanh Khê': ['Tam Thuận', 'Thanh Khê Đông', 'Vĩnh Trung'],
+    'Sơn Trà': ['An Hải Bắc', 'An Hải Đông', 'Phước Mỹ']
+  };
+  districtOptions: string[] = [];
+  wardOptions: string[] = [];
 
   checkoutForm: FormGroup;
   private subscriptions: Subscription[] = [];
@@ -228,61 +250,35 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return 'Thanh toán thất bại. Vui lòng thử lại.';
   }
 
-  // ✅ Test method for the specific customer info format
-  testCheckoutWithProvidedData(): void {
-    console.log('🧪 Testing checkout with provided customer data...');
+  
 
-    // ✅ Use the exact format provided by the user
-    const testCustomerInfo: CustomerInfoDto = {
-      name: "Nguyễn Tử Trung",
-      phone: "1234567890",
-      address: "Hà Nội",
-      city: "Cầu Giấy",
-      notes: "Giao hàng buổi chiều"
-    };
-
-    console.log('📤 Test customer info:', testCustomerInfo);
-    console.log('📤 Test customer info type:', typeof testCustomerInfo);
-    console.log('📤 Is array:', Array.isArray(testCustomerInfo));
-    console.log('📤 JSON stringified:', JSON.stringify(testCustomerInfo, null, 2));
-
-    // ✅ Double check - đảm bảo không phải array
-    if (Array.isArray(testCustomerInfo)) {
-      console.error('❌ CRITICAL ERROR: Test customer info is an array!');
-      this.error = 'Test customer info cannot be an array';
-      this.toastService.error('Test customer info cannot be an array');
-      return;
-    }
-
-    this.isProcessing = true;
-    this.error = null;
-    this.toastService.info('Đang test với dữ liệu mẫu...');
-
-    // ✅ Test với CartService
-    this.cartService.directCheckout(testCustomerInfo).subscribe({
-      next: (response) => {
-        console.log('✅ Test checkout success:', response);
-        this.orderSuccess = true;
-        this.orderNumber = response.orderNumber || 'ORDER-' + Date.now();
-        this.isProcessing = false;
-
-        this.toastService.success(`Test thành công! Mã đơn hàng: ${this.orderNumber}`);
-
-        // Clear cart after successful checkout
-        setTimeout(() => {
-          this.cartService.clearCart();
-          this.toastService.info('Đã xóa giỏ hàng sau khi test thành công.');
-        }, 2000);
-      },
-      error: (error) => {
-        console.error('❌ Test checkout error:', error);
-        const errorMessage = this.getErrorMessage(error);
-        this.error = errorMessage;
-        this.toastService.error(errorMessage);
-        this.isProcessing = false;
-      }
-    });
+  // ----- Cascading selects -----
+  onProvinceSelected(value: string): void {
+    this.checkoutForm.get('province')?.setValue(value);
+    this.checkoutForm.get('city')?.setValue(value);
+    this.districtOptions = this.districtsMap[value] || [];
+    this.wardOptions = [];
+    this.checkoutForm.get('district')?.setValue('');
+    this.checkoutForm.get('ward')?.setValue('');
   }
+
+  onDistrictSelected(value: string): void {
+    this.checkoutForm.get('district')?.setValue(value);
+    this.wardOptions = this.wardsMap[value] || [];
+    this.checkoutForm.get('ward')?.setValue('');
+  }
+
+  onWardSelected(value: string): void {
+    this.checkoutForm.get('ward')?.setValue(value);
+  }
+
+  // Currency helper for VND
+  formatCurrencyVND(amount: number): string {
+    if (amount === undefined || amount === null) return '';
+    return amount.toLocaleString('vi-VN') + 'đ';
+  }
+
+  
 
   getItemTotal(item: CartItem): number {
     return item.price * item.quantity;
@@ -305,8 +301,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   // Form validation helpers
   get name() { return this.checkoutForm.get('name'); }
+  get email() { return this.checkoutForm.get('email'); }
   get phone() { return this.checkoutForm.get('phone'); }
   get address() { return this.checkoutForm.get('address'); }
   get city() { return this.checkoutForm.get('city'); }
+  get province() { return this.checkoutForm.get('province'); }
+  get district() { return this.checkoutForm.get('district'); }
+  get ward() { return this.checkoutForm.get('ward'); }
   get notes() { return this.checkoutForm.get('notes'); }
 }
