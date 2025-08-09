@@ -34,14 +34,14 @@
             <div class="item-image">
               <img [src]="item.image" [alt]="item.name">
             </div>
-            
+
             <div class="item-details">
               <h3 class="item-name">{{ item.name }}</h3>
               <p class="item-category">{{ item.category }}</p>
               <p class="item-price">${{ item.price.toFixed(2) }}</p>
             </div>
-            
-            <div class="item-quantity">
+
+            <!-- <div class="item-quantity">
               <label>Quantity:</label>
               <div class="quantity-controls">
                 <button class="qty-btn" 
@@ -55,25 +55,41 @@
                 <button class="qty-btn" 
                         (click)="updateQuantity(item.id, item.quantity + 1)"><span>+</span></button>
               </div>
+            </div> -->
+            <div class="item-quantity">
+              <label>Quantity:</label>
+              <div class="quantity-controls">
+                <button class="qty-btn" (click)="changeQuantity(item, -1)" [disabled]="item.quantity <= 1">
+                  <span>-</span>
+                </button>
+
+                <input type="number" [(ngModel)]="item.quantity" (ngModelChange)="onQuantityInput(item, $event)" min="1"
+                  class="qty-input">
+
+                <button class="qty-btn" (click)="changeQuantity(item, 1)">
+                  <span>+</span>
+                </button>
+              </div>
             </div>
-            
+
+
             <div class="item-total">
               <span class="total-price">${{ getItemTotal(item).toFixed(2) }}</span>
             </div>
-            
+
             <div class="item-actions">
               <button class="remove-btn" (click)="removeFromCart(item.id)">
-                <i class="remove-icon">🗑️</i>
+                <i class="fa-solid fa-trash"></i>
               </button>
             </div>
           </div>
         </div>
-        
+
         <div class="cart-summary-panel">
           <div class="summary-header">
             <h3>Order Summary</h3>
           </div>
-          
+
           <div class="summary-details">
             <div class="summary-row">
               <span>Tạm tính:</span>
@@ -88,7 +104,7 @@
               <span>${{ cartTotal.toFixed(2) }}</span>
             </div>
           </div>
-          
+
           <div class="cart-actions">
             <button class="continue-shopping-btn" (click)="continueShopping()">
               Tiếp tục mua sắm

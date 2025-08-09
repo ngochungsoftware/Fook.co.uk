@@ -154,7 +154,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     console.log('📝 Form values:', { name, phone, address, city, notes });
 
-    // ✅ Enhanced validation for Vietnamese names and addresses
     if (!name || name.length < 2) {
       throw new Error('Tên phải có ít nhất 2 ký tự');
     }
@@ -162,13 +161,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       throw new Error('Số điện thoại phải có ít nhất 10 chữ số');
     }
     if (!address || address.length < 10) {
-      throw new Error('Địa chỉ phải có ít nhất 10 ký tự');
+      throw new Error('Địa chỉ phải có ít nhất 5 ký tự');
     }
     if (!city || city.length < 2) {
       throw new Error('Tỉnh/Thành phố phải có ít nhất 2 ký tự');
     }
 
-    // ✅ Format customer info according to your provided structure
     const customerInfo: CustomerInfoDto = {
       name: name,
       phone: phone,
@@ -182,7 +180,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     console.log('✅ Is array:', Array.isArray(customerInfo));
     console.log('✅ JSON stringified:', JSON.stringify(customerInfo, null, 2));
 
-    // ✅ Double check - đảm bảo không phải array
     if (Array.isArray(customerInfo)) {
       console.error('❌ CRITICAL ERROR: Customer info is an array!');
       throw new Error('Customer info cannot be an array');
@@ -191,7 +188,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return customerInfo;
   }
 
-  // ✅ Process checkout using CartService
   private processCheckoutWithCartService(customerInfo: CustomerInfoDto): void {
     console.log('💳 Processing checkout with CartService...');
     this.toastService.info('Đang xử lý đơn hàng...');
@@ -221,7 +217,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ✅ Improved error message handling
   private getErrorMessage(error: any): string {
     if (typeof error === 'string') {
       return error;
@@ -252,7 +247,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   
 
-  // ----- Cascading selects -----
   onProvinceSelected(value: string): void {
     this.checkoutForm.get('province')?.setValue(value);
     this.checkoutForm.get('city')?.setValue(value);

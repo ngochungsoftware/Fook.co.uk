@@ -27,7 +27,7 @@ export class CartComponent implements OnInit, OnDestroy {
     private cartService: CartService,
     private router: Router,
     private toastService: ToastService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     // Subscribe to cart items
@@ -53,6 +53,8 @@ export class CartComponent implements OnInit, OnDestroy {
           console.error('Lỗi lấy thông tin sản phẩm:', err);
         });
     });
+
+
 
     // Subscribe to cart total
     this.subscriptions.push(
@@ -89,6 +91,26 @@ export class CartComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subscriptions.forEach(sub => sub.unsubscribe());
   }
+
+  changeQuantity(item: CartItem, amount: number) {
+    const newQty = item.quantity + amount;
+    if (newQty >= 1) {
+      item.quantity = newQty;
+      this.updateQuantity(item.id, newQty);
+    }
+  }
+
+  onQuantityInput(item: CartItem, value: number) {
+    const newQty = Number(value);
+    if (newQty >= 1) {
+      item.quantity = newQty;
+      this.updateQuantity(item.id, newQty);
+    } else {
+      item.quantity = 1;
+      this.updateQuantity(item.id, 1);
+    }
+  }
+
 
   updateQuantity(skuCode: string, quantity: number): void {
     this.cartService.updateQuantity(skuCode, quantity);

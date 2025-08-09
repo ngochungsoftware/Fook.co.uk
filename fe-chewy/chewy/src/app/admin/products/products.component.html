@@ -164,64 +164,8 @@
               </div>
             </div>
             
-            <!-- Preview selected images -->
-            <div class="image-preview" *ngIf="selectedFiles.length > 0">
-              <h6>Selected Images ({{ selectedFiles.length }})</h6>
-              <div class="preview-grid">
-                <div class="preview-item" *ngFor="let file of selectedFiles; let i = index">
-                  <img [src]="getImagePreview(file)" [alt]="file.name">
-                  <button type="button" class="remove-image" (click)="removeImage(i)">
-                    <i class="fas fa-times"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
           
-          <!-- Additional fields for display purposes (not sent to backend) -->
-          <div class="form-row">
-            <div class="form-group">
-              <label>Category (Display Only)</label>
-              <select [(ngModel)]="(isAdding ? newProduct : selectedProduct)!.category" name="category" class="form-control">
-                <option value="">Select Category</option>
-                <option *ngFor="let category of categories" [value]="category">
-                  {{ category }}
-                </option>
-              </select>
-            </div>
-            
-            <div class="form-group">
-              <label>Rating (Display Only)</label>
-              <input 
-                type="number" 
-                [(ngModel)]="(isAdding ? newProduct : selectedProduct)!.rating" 
-                name="rating"
-                step="0.1"
-                min="0"
-                max="5"
-                class="form-control">
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label>Reviews Count (Display Only)</label>
-            <input 
-              type="number" 
-              [(ngModel)]="(isAdding ? newProduct : selectedProduct)!.reviews" 
-              name="reviews"
-              min="0"
-              class="form-control">
-          </div>
-          
-          <div class="form-group">
-            <label>Image URL (Display Only)</label>
-            <input 
-              type="text" 
-              [(ngModel)]="(isAdding ? newProduct : selectedProduct)!.image" 
-              name="image"
-              placeholder="https://example.com/image.jpg"
-              class="form-control">
-          </div>
           
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" (click)="cancelEdit()">

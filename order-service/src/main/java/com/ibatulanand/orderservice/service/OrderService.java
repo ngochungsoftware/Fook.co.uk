@@ -42,15 +42,30 @@ public class OrderService {
     // =================== CART METHODS ===================
     
     public String addToCart(String sessionId, String skuCode, Integer quantity) {
+        // Validate quantity
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than 0");
+        }
+        
         // Get REAL price from ProductService
         BigDecimal realPrice = getProductPrice(skuCode);
+        
+        // Check available inventory
+        int availableStock = getAvailableInventory(skuCode);
         
         Map<String, CartItemData> cart = sessionCarts.computeIfAbsent(sessionId, k -> new ConcurrentHashMap<>());
         
         CartItemData existingItem = cart.get(skuCode); 
+        int newQuantity = (existingItem != null) ? existingItem.getQuantity() + quantity : quantity;
+        
+        // Validate against available stock
+        if (newQuantity > availableStock) {
+            throw new IllegalArgumentException("Cannot add more than available stock. Available: " + availableStock + ", Requested: " + newQuantity);
+        }
+        
         if (existingItem != null) {
             // Update quantity but keep REAL price
-            existingItem.setQuantity(existingItem.getQuantity() + quantity);
+            existingItem.setQuantity(newQuantity);
             existingItem.setPrice(realPrice); // Always use current price
         } else {
             cart.put(skuCode, new CartItemData(skuCode, quantity, realPrice)); 
@@ -75,9 +90,17 @@ public class OrderService {
         
         if (quantity <= 0) {
             cart.remove(skuCode);
-        } else {
-            item.setQuantity(quantity);
+            return "Item removed from cart";
+        } 
+        
+        // Check available inventory before updating quantity
+        int availableStock = getAvailableInventory(skuCode);
+        if (quantity > availableStock) {
+            throw new IllegalArgumentException("Cannot add more than available stock. Available: " + availableStock);
         }
+        
+        // Update quantity if stock is available
+        item.setQuantity(quantity);
         
         return "Cart updated successfully";
     }

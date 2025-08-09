@@ -2,13 +2,11 @@
   <div 
     *ngFor="let toast of toasts" 
     class="toast"
-    [class]="getToastClass(toast.type)"
+    [ngClass]="getToastClass(toast.type)" 
     [@toastAnimation]
   >
     <div class="toast-content">
-      <div class="toast-icon">
-        {{ getToastIcon(toast.type) }}
-      </div>
+      <div class="toast-icon" [innerHTML]="getToastIcon(toast.type)"></div>
       <div class="toast-message">
         {{ toast.message }}
       </div>
@@ -20,4 +18,4 @@
       <div class="progress-bar"></div>
     </div>
   </div>
-</div> 
+</div>
